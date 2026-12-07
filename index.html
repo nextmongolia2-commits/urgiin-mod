@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a0f08">
+<title>Ургийн мод · Tuslah</title>
+<meta name="description" content="Гэр бүлийн ургийн мод · Tuslah">
+<link rel="preload" href="fonts/CormorantGaramond-700-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="art/ulzii.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="intro-on">
+
+<!-- ============ INTRO: түгжээтэй хаалга ============ -->
+<div id="intro" aria-label="Нүүр хаалга">
+  <div class="intro-bg"></div>
+  <div class="stage" id="stage">
+    <div class="frame" id="frame">
+      <div class="glow" id="glow"></div>
+      <div class="door left" id="doorL"><div class="door-in"></div></div>
+      <div class="door right" id="doorR"><div class="door-in"></div></div>
+      <div class="flash" id="flash"></div>
+    </div>
+  </div>
+  <div class="intro-text" id="introText">
+    <h1 id="introTitle">Ургийн мод</h1>
+    <p id="introSub"></p>
+    <button class="open-btn" id="openBtn" type="button">Нээх <span aria-hidden="true">▶</span></button>
+    <p class="hint"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M20 9a6 6 0 0 1 0 6M4 15a6 6 0 0 1 0-6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg> Утсаа хэвтээ эргүүлбэл мод илүү томоор харагдана</p>
+  </div>
+  <button class="skip" id="skipBtn" type="button">Алгасах</button>
+</div>
+
+<!-- ============ МОД ============ -->
+<main id="sheet" class="sheet">
+  <div id="treeArea" class="tree-area">
+    <img class="ancestor-art" id="art" alt="" aria-hidden="true">
+    <header class="head">
+      <div class="key-band"></div>
+      <p class="kicker" id="kicker"></p>
+      <h2 class="title" id="title"></h2>
+      <div class="key-band"></div>
+    </header>
+    <section id="secAnc" class="sec"></section>
+    <section id="secParents" class="sec"></section>
+    <section id="secRoot" class="sec"></section>
+    <section id="secSib" class="sec"></section>
+    <section id="secKids" class="sec"></section>
+    <section id="secStats" class="sec stats"></section>
+  </div>
+  <section id="legendArea" class="legend-area">
+    <div class="legend-card">
+      <div class="legend-orn" aria-hidden="true"></div>
+      <h3 id="legendTitle">Овгийн домог, гарал уусал</h3>
+      <div id="legendText" class="legend-text"></div>
+      <button class="btn ghost edit-only" id="editLegend" type="button">✎ Домгийг засах</button>
+      <p class="source" id="source"></p>
+    </div>
+  </section>
+  <footer class="foot">Tuslah · Ургийн мод</footer>
+</main>
+
+<!-- доод самбар -->
+<nav class="bar" id="bar">
+  <div class="bar-edit edit-only">
+    <button class="btn" id="addBtn" type="button">＋ Хүн нэмэх</button>
+    <button class="btn ghost" id="exportBtn" type="button">⤓ Хадгалах (JSON)</button>
+    <label class="btn ghost" for="importFile">⤒ Нээх (JSON)</label>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
+    <button class="btn ghost danger" id="resetBtn" type="button">↺ Анхны байдал</button>
+  </div>
+  <div class="bar-main">
+    <button class="btn big" id="editBtn" type="button">✎ Засах</button>
+    <button class="btn big gold" id="dlBtn" type="button">⤓ Татах</button>
+  </div>
+</nav>
+
+<!-- намтар -->
+<div class="sheet-modal" id="bioModal" hidden>
+  <div class="scrim" data-close></div>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="bioName">
+    <button class="x" data-close type="button" aria-label="Хаах">×</button>
+    <div class="bio-head">
+      <div class="avatar xl" id="bioAv"></div>
+      <div><h3 id="bioName"></h3><p class="yrs" id="bioYears"></p><p class="role" id="bioRole"></p></div>
+    </div>
+    <p class="bio-text" id="bioText"></p>
+    <div class="rels" id="bioRels"></div>
+    <div class="bio-actions edit-only">
+      <button class="btn" id="bioEdit" type="button">✎ Засах</button>
+      <button class="btn ghost" id="bioAddChild" type="button">＋ Хүүхэд нэмэх</button>
+      <button class="btn ghost" id="bioAddSpouse" type="button">＋ Эхнэр / нөхөр</button>
+      <button class="btn ghost" id="bioAddParent" type="button">＋ Эцэг нэмэх</button>
+    </div>
+    <button class="btn ghost view-only" id="bioToEdit" type="button">✎ Энэ хүнийг засах</button>
+  </div>
+</div>
+
+<!-- засах маягт -->
+<div class="sheet-modal" id="formModal" hidden>
+  <div class="scrim" data-close></div>
+  <form class="panel form" id="pForm" role="dialog" aria-modal="true" aria-labelledby="formTitle" autocomplete="off">
+    <button class="x" data-close type="button" aria-label="Хаах">×</button>
+    <h3 id="formTitle">Хүн нэмэх</h3>
+    <div class="photo-row">
+      <div class="avatar xl" id="fAv"></div>
+      <div class="photo-btns">
+        <label class="btn" for="fPhoto">📷 Зураг оруулах</label>
+        <input type="file" id="fPhoto" accept="image/*" hidden>
+        <button class="btn ghost" id="fPhotoDel" type="button">Зураг авах</button>
+      </div>
+    </div>
+    <label>Нэр <b>*</b><input id="fName" required maxlength="60" placeholder="Жишээ нь: Дорж"></label>
+    <label>Он <input id="fYears" maxlength="30" placeholder="Жишээ нь: 1950 – 2020"></label>
+    <label>Хэн бэ (товч) <input id="fRole" maxlength="60" placeholder="Жишээ нь: Ууган хүү, багш"></label>
+    <label>Холбоо
+      <select id="fRel">
+        <option value="child">Хүүхэд нь</option>
+        <option value="spouse">Эхнэр / нөхөр нь</option>
+        <option value="parent">Эцэг / эх нь</option>
+        <option value="sibling">Ах, эгч, дүү нь</option>
+      </select>
+    </label>
+    <label>Хэний? <select id="fLink"></select></label>
+    <label>Товч намтар <textarea id="fBio" rows="4" maxlength="600" placeholder="Хаана төрсөн, юу хийдэг байсан, дурсамж..."></textarea></label>
+    <div class="form-actions">
+      <button class="btn big gold" type="submit">✓ Хадгалах</button>
+      <button class="btn ghost danger" id="fDel" type="button">🗑 Устгах</button>
+    </div>
+  </form>
+</div>
+
+<!-- домог засах -->
+<div class="sheet-modal" id="legendModal" hidden>
+  <div class="scrim" data-close></div>
+  <form class="panel form" id="lForm" role="dialog" aria-modal="true">
+    <button class="x" data-close type="button" aria-label="Хаах">×</button>
+    <h3>Овгийн домог засах</h3>
+    <label>Гарчиг <input id="lTitle" maxlength="80"></label>
+    <label>Домог, гарал уусал <textarea id="lText" rows="12"></textarea></label>
+    <div class="form-actions"><button class="btn big gold" type="submit">✓ Хадгалах</button></div>
+  </form>
+</div>
+
+<!-- татах -->
+<div class="sheet-modal" id="dlModal" hidden>
+  <div class="scrim" data-close></div>
+  <div class="panel" role="dialog" aria-modal="true">
+    <button class="x" data-close type="button" aria-label="Хаах">×</button>
+    <h3>Татах</h3>
+    <p class="muted">Хэвлээд ханандаа өлгөж болно.</p>
+    <div class="dl-actions">
+      <button class="btn big gold" id="dlPng" type="button">🖼 Зураг (PNG)</button>
+      <button class="btn big" id="dlPdf" type="button">📄 PDF (хэвлэх, хэвтээ)</button>
+    </div>
+    <p class="muted" id="dlStatus"></p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="app.js"></script>
+</body>
+</html>
