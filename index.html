@@ -50,9 +50,19 @@
     <section id="secKids" class="sec"></section>
     <section id="secStats" class="sec stats"></section>
   </div>
+  <section class="tools-card edit-only" id="editTools">
+    <h4>Файл</h4>
+    <p>Өөрчлөлт энэ утсанд автоматаар хадгалагдана. Өөр утсанд нээх бол файл болгон хадгална.</p>
+    <div class="tools-row">
+      <button class="btn ghost" id="exportBtn" type="button">⤓ Хадгалах (JSON)</button>
+      <label class="btn ghost" for="importFile">⤒ Файл нээх</label>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+      <button class="btn ghost danger" id="resetBtn" type="button">↺ Анхны байдал</button>
+    </div>
+  </section>
   <section id="legendArea" class="legend-area">
     <div class="legend-card">
-      <div class="legend-orn" aria-hidden="true"></div>
+      <div class="legend-orn" aria-hidden="true"><img src="art/ulzii.svg" alt=""></div>
       <h3 id="legendTitle">Овгийн домог, гарал уусал</h3>
       <div id="legendText" class="legend-text"></div>
       <button class="btn ghost edit-only" id="editLegend" type="button">✎ Домгийг засах</button>
@@ -64,16 +74,10 @@
 
 <!-- доод самбар -->
 <nav class="bar" id="bar">
-  <div class="bar-edit edit-only">
-    <button class="btn" id="addBtn" type="button">＋ Хүн нэмэх</button>
-    <button class="btn ghost" id="exportBtn" type="button">⤓ Хадгалах (JSON)</button>
-    <label class="btn ghost" for="importFile">⤒ Нээх (JSON)</label>
-    <input type="file" id="importFile" accept="application/json,.json" hidden>
-    <button class="btn ghost danger" id="resetBtn" type="button">↺ Анхны байдал</button>
-  </div>
   <div class="bar-main">
+    <button class="btn big gold edit-only" id="addBtn" type="button">＋ Хүн нэмэх</button>
     <button class="btn big" id="editBtn" type="button">✎ Засах</button>
-    <button class="btn big gold" id="dlBtn" type="button">⤓ Татах</button>
+    <button class="btn big gold view-only" id="dlBtn" type="button">⤓ Татах</button>
   </div>
 </nav>
 
@@ -109,7 +113,7 @@
       <div class="photo-btns">
         <label class="btn" for="fPhoto">📷 Зураг оруулах</label>
         <input type="file" id="fPhoto" accept="image/*" hidden>
-        <button class="btn ghost" id="fPhotoDel" type="button">Зураг авах</button>
+        <button class="btn ghost" id="fPhotoDel" type="button">Зургийг арилгах</button>
       </div>
     </div>
     <label>Нэр <b>*</b><input id="fName" required maxlength="60" placeholder="Жишээ нь: Дорж"></label>
