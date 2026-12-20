@@ -407,7 +407,7 @@
     tb.innerHTML =
       '<div class="um-search-wrap">' +
         '<span class="um-search-ico">🔍</span>' +
-        '<input id="umSearch" class="um-search" type="search" placeholder="Нэр эсвэл төрсөн оноор хайх… (ж.нь: ' + (SLUG === 'demo-tom' ? 'Дамдин' : 'Батпүрэв') + ')">' +
+        '<input id="umSearch" class="um-search" type="search" placeholder="Нэр эсвэл төрсөн оноор хайх… (ж.нь: ' + ((SLUG === 'demo-tom' || SLUG === 'gurvan-zagal') ? 'Дамдин' : 'Батпүрэв') + ')">' +
         '<button id="umSearchClear" class="um-search-clear" type="button" aria-label="Цэвэрлэх">×</button>' +
         '<div id="umResults" class="um-results"></div>' +
       '</div>' +
