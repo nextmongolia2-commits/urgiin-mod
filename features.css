@@ -423,3 +423,51 @@ body.um-dir-mode #umDirPage { display: block; }
 /* sharaid-ariunbold: roomier node cards, names wrap instead of overflowing */
 body.um-wide-cards .um-pnode { max-width: 230px; min-width: 120px; }
 body.um-wide-cards .um-p-nm { white-space: normal; flex-wrap: wrap; justify-content: center; line-height: 1.15; }
+
+/* ---------- Хөрөг тайрах (portrait cropper) ---------- */
+html.um-crop-open, html.um-crop-open body { overflow: hidden; }
+.um-crop { position: fixed; inset: 0; z-index: 400; display: flex; align-items: center; justify-content: center; padding: 14px; }
+.um-crop[hidden] { display: none; }
+.um-crop-scrim { position: absolute; inset: 0; background: rgba(4, 8, 16, 0.82); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.um-crop-panel {
+  position: relative; z-index: 2; width: 100%; max-width: 420px; max-height: calc(100vh - 28px); max-height: calc(100dvh - 28px); overflow-y: auto;
+  background: linear-gradient(180deg, #14243f 0%, #0b1628 100%); color: #FAF0DC;
+  border: 1.5px solid rgba(231, 190, 106, 0.6); border-radius: 20px; padding: 20px 18px 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7); font-family: inherit;
+}
+.um-crop-panel h3 { margin: 0 0 6px; font-size: 22px; line-height: 1.15; color: #F5D68E; font-weight: 700; }
+.um-crop-hint { margin: 0 0 14px; font-size: 14px; line-height: 1.4; color: #C9D3E3; }
+.um-crop-stage {
+  position: relative; width: min(100%, 340px, 52vh); aspect-ratio: 1 / 1; margin: 0 auto;
+  border-radius: 14px; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
+  background: #0b1424; box-shadow: inset 0 0 0 1px rgba(231, 190, 106, 0.25);
+}
+.um-crop-stage:active { cursor: grabbing; }
+.um-crop-stage canvas { display: block; width: 100%; height: 100%; }
+.um-crop-loading { position: absolute; inset: 0; display: grid; place-items: center; color: #F5D68E; font-size: 15px; }
+.um-crop-loading[hidden] { display: none; }
+.um-crop-zoom { display: flex; align-items: center; gap: 10px; margin: 14px auto 0; width: min(100%, 340px); }
+.um-crop-zlabel { font-size: 14px; font-weight: 700; color: #F5D68E; white-space: nowrap; }
+.um-crop-zoom input[type=range] { flex: 1; min-width: 0; height: 32px; accent-color: #E7BE6A; cursor: pointer; margin: 0; }
+.um-crop-zbtn {
+  flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; font-size: 24px; line-height: 1; cursor: pointer;
+  color: #F5D68E; background: rgba(231, 190, 106, 0.12); border: 1px solid rgba(231, 190, 106, 0.45);
+}
+.um-crop-actions { display: flex; gap: 10px; margin-top: 16px; }
+.um-crop-btn {
+  flex: 1; min-height: 50px; border-radius: 14px; font-size: 16px; font-weight: 700; cursor: pointer; font-family: inherit;
+  border: 1px solid rgba(231, 190, 106, 0.45);
+}
+.um-crop-cancel { background: rgba(255, 255, 255, 0.05); color: #E8EDF5; }
+.um-crop-save { flex: 1.4; background: linear-gradient(180deg, #f6dc9c, #d5a651 60%, #b88a3c); color: #1d1408; border-color: #f1d595; }
+.um-crop-btn:active { transform: scale(0.98); }
+.um-crop-save:disabled { opacity: 0.55; cursor: default; }
+@media (max-width: 420px) {
+  .um-crop { padding: 8px; align-items: flex-end; }
+  .um-crop-panel { padding: 16px 14px max(14px, env(safe-area-inset-bottom)); border-radius: 20px; }
+  .um-crop-stage { width: min(100%, 46vh); }
+  .um-crop-hint { font-size: 13px; margin-bottom: 10px; }
+}
+@media (max-height: 700px) {
+  .um-crop-stage { width: min(100%, 42vh); }
+}
