@@ -11,166 +11,118 @@
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 html, body {
   width: 100vw; height: 100dvh; overflow: hidden;
-  background: #0B1628;
-  color: #FAF0DC;
+  background: #0B1628; color: #FAF0DC;
   font-family: 'Noto Serif', 'DejaVu Serif', Georgia, serif;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-select: none;
+  touch-action: none; user-select: none; -webkit-user-select: none;
 }
-
-/* Subtle dot-grid infinite canvas background */
 #viewport {
-  position: fixed; inset: 0; width: 100vw; height: 100dvh; overflow: hidden;
+  position: fixed; inset: 0; bottom: 70px; width: 100vw; height: calc(100dvh - 70px); overflow: hidden;
   background-color: #0B1628;
   background-image:
-    radial-gradient(circle at 50% 25%, rgba(28, 52, 92, 0.45) 0%, transparent 65%),
+    radial-gradient(circle at 35% 30%, rgba(28, 52, 92, 0.45) 0%, transparent 65%),
     radial-gradient(rgba(215, 180, 106, 0.13) 1.2px, transparent 1.2px);
   background-size: 100% 100%, 28px 28px;
-  cursor: grab;
-  touch-action: none;
+  cursor: grab; touch-action: none;
 }
 #viewport.grabbing { cursor: grabbing; }
-
-#world {
-  position: absolute; top: 0; left: 0;
-  transform-origin: 0 0;
-  will-change: transform;
-}
+#world { position: absolute; top: 0; left: 0; transform-origin: 0 0; will-change: transform; }
 #world.anim { transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
-
-#edgesSvg {
-  position: absolute; top: 0; left: 0; overflow: visible; pointer-events: none; z-index: 1;
-}
+#edgesSvg { position: absolute; top: 0; left: 0; overflow: visible; pointer-events: none; z-index: 1; }
 #edgesSvg path {
-  fill: none; stroke: rgba(215, 180, 106, 0.48); stroke-width: 2.2;
+  fill: none; stroke: rgba(215, 180, 106, 0.5); stroke-width: 2.4;
   stroke-linecap: round; stroke-linejoin: round;
   transition: stroke 0.2s, stroke-width 0.2s;
 }
-#edgesSvg path.lit {
-  stroke: #F8DF96; stroke-width: 4.5;
-  filter: drop-shadow(0 0 6px rgba(248, 223, 150, 0.7));
-}
-
+#edgesSvg path.lit { stroke: #F8DF96; stroke-width: 5; filter: drop-shadow(0 0 6px rgba(248, 223, 150, 0.7)); }
 #nodesLayer { position: absolute; top: 0; left: 0; z-index: 2; }
 
-/* Generation row guides on far left */
-.gen-row-lbl {
-  position: absolute; left: 28px;
-  font-family: 'Noto Sans', sans-serif; font-size: 13px; font-weight: 700;
-  letter-spacing: 2px; text-transform: uppercase;
-  color: rgba(215, 180, 106, 0.72);
-  background: rgba(11, 22, 40, 0.85);
-  border: 1px solid rgba(215, 180, 106, 0.32);
-  padding: 5px 12px; border-radius: 999px;
-  transform: translateY(-50%);
-  pointer-events: none; white-space: nowrap;
+/* Generation column bands + headers */
+.gen-band { position: absolute; top: 0; pointer-events: none; }
+.gen-band.alt { background: rgba(255, 255, 255, 0.018); }
+.gen-col-lbl {
+  position: absolute; left: 0; transform: translateX(-50%);
+  font-family: 'Noto Sans', sans-serif; font-size: 24px; font-weight: 700;
+  letter-spacing: 3px; text-transform: uppercase; color: #F0CE7E;
+  background: rgba(11, 22, 40, 0.92); border: 1.6px solid rgba(215, 180, 106, 0.5);
+  padding: 8px 26px; border-radius: 999px; white-space: nowrap;
 }
 
-/* Couple Unit */
+/* Unified couple card */
 .couple {
-  position: absolute;
-  display: flex; align-items: stretch; justify-content: center;
-  padding: 5px; border-radius: 13px;
-  background: rgba(15, 29, 53, 0.94);
-  border: 1.6px solid rgba(215, 180, 106, 0.46);
+  position: absolute; cursor: pointer;
+  display: flex; flex-direction: column; justify-content: center; gap: 5px;
+  padding: 10px 16px; border-radius: 14px;
+  background: linear-gradient(180deg, rgba(24, 43, 76, 0.97), rgba(13, 25, 47, 0.98));
+  border: 1.8px solid rgba(215, 180, 106, 0.5);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48);
   transition: border-color .2s, box-shadow .2s;
+  overflow: hidden;
 }
+.couple:hover { border-color: #F2CC74; }
 .couple.root-c {
   background: linear-gradient(180deg, #F6DE9F 0%, #D5A850 58%, #B2822E 100%);
-  border: 2.5px solid #FFF4CE; padding: 7px 14px;
+  border: 2.5px solid #FFF4CE;
   box-shadow: 0 0 36px rgba(240, 202, 116, 0.4), 0 10px 28px rgba(0,0,0,0.55);
+  align-items: center; text-align: center;
 }
-.couple.lit {
-  border-color: #F8DF96;
-  box-shadow: 0 0 0 2.5px rgba(248, 223, 150, 0.55), 0 0 26px rgba(248, 223, 150, 0.35);
-}
-.couple.target {
-  border-color: #FFF6CE;
-  box-shadow: 0 0 0 4px #F6D072, 0 0 40px rgba(246, 208, 114, 0.72);
-  z-index: 10;
+.couple.cust { border-color: #F7E1A0; box-shadow: 0 0 0 2px rgba(247, 225, 160, 0.45), 0 0 26px rgba(247, 225, 160, 0.3); }
+.couple.lit { border-color: #F8DF96; box-shadow: 0 0 0 2.5px rgba(248, 223, 150, 0.55), 0 0 26px rgba(248, 223, 150, 0.35); }
+.couple.target { border-color: #FFF6CE; box-shadow: 0 0 0 4px #F6D072, 0 0 40px rgba(246, 208, 114, 0.72); z-index: 10; }
+.c-line { display: flex; align-items: center; gap: 9px; white-space: nowrap; min-width: 0; }
+.c-nm { font-size: 26px; font-weight: 700; color: #FFF7E4; overflow: hidden; text-overflow: ellipsis; }
+.c-yr { font-family: 'Noto Sans', sans-serif; font-size: 20px; color: #E8C574; font-weight: 600; }
+.c-sp { font-size: 21px; color: #E6CFA2; font-style: italic; overflow: hidden; text-overflow: ellipsis; }
+.c-sp .c-yr { font-style: normal; font-size: 18px; color: #D9BE86; }
+.couple.root-c .c-nm { font-size: 40px; color: #161006; letter-spacing: 1.5px; }
+.couple.root-c .c-yr { color: #3D2B0D; font-size: 24px; }
+.couple.root-c .c-sp { color: #3A2A0C; font-size: 24px; }
+.rtag { font-family: 'Noto Sans', sans-serif; font-size: 17px; letter-spacing: 2px; color: #4A3410; font-weight: 700; }
+.heart { color: #F08DA5; font-style: normal; font-size: 18px; }
+.dm { color: #6EB5F7; font-size: 16px; flex-shrink: 0; }
+.df { color: #F08DA5; font-size: 16px; flex-shrink: 0; }
+.couple.hask { padding-right: 46px; }
+.kbadge {
+  position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+  font-family: 'Noto Sans', sans-serif; font-size: 16px; font-weight: 700;
+  color: #F5D68E; background: rgba(215, 180, 106, 0.16);
+  border: 1px solid rgba(215, 180, 106, 0.42); border-radius: 999px; padding: 2px 9px;
 }
 
-.pnode {
-  background: linear-gradient(180deg, rgba(28, 49, 85, 0.96), rgba(16, 30, 55, 0.98));
-  border: 1px solid rgba(215, 180, 106, 0.34); border-radius: 9px;
-  padding: 6px 10px; width: 128px;
-  color: #FFF7E4; font-family: inherit; text-align: center; cursor: pointer;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-}
-.pnode:hover { border-color: #F2CC74; background: rgba(42, 70, 115, 0.98); }
-.pnode.sp {
-  background: linear-gradient(180deg, rgba(46, 34, 52, 0.94), rgba(27, 21, 36, 0.98));
-  border-color: rgba(235, 165, 180, 0.36); width: 118px;
-}
-.pnode.cust {
-  background: linear-gradient(180deg, rgba(96, 70, 22, 0.96), rgba(48, 35, 11, 0.98));
-  border-color: #F7E1A0;
-}
-.couple.root-c .pnode {
-  background: transparent; border: 0; color: #161006; width: 185px; padding: 6px 8px;
-}
-.p-gen { font-family: 'Noto Sans', sans-serif; font-size: 9.5px; letter-spacing: 1px; text-transform: uppercase; color: #D4B268; font-weight: 700; }
-.couple.root-c .p-gen { color: #4A3410; font-size: 11px; }
-.p-nm {
-  font-size: 13.5px; font-weight: 700; line-height: 1.15;
-  display: flex; align-items: center; justify-content: center; gap: 4px;
-  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-.couple.root-c .p-nm { font-size: 21px; letter-spacing: 1px; }
-.p-yr { font-family: 'Noto Sans', sans-serif; font-size: 11px; color: #E8C574; font-weight: 600; }
-.couple.root-c .p-yr { color: #3D2B0D; font-size: 12.5px; }
-.dm { color: #6EB5F7; font-size: 9px; flex-shrink: 0; }
-.df { color: #F08DA5; font-size: 9px; flex-shrink: 0; }
-.hbar { display: flex; align-items: center; padding: 0 5px; color: #F08DA5; font-size: 11px; font-weight: 700; }
-
-/* ===== MINIMAL FLOATING HUD ===== */
+/* HUD */
 .hud-top {
   position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; z-index: 40;
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  pointer-events: none;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; pointer-events: none;
 }
 .hud-top > * { pointer-events: auto; }
-
 .pill-btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 10px 14px; border-radius: 999px; text-decoration: none;
+  display: inline-flex; align-items: center; gap: 6px; padding: 10px 14px; border-radius: 999px; text-decoration: none;
   background: rgba(11, 22, 40, 0.9); backdrop-filter: blur(12px);
   border: 1.4px solid rgba(215, 180, 106, 0.55); color: #FAF0DC;
   font-family: 'Noto Sans', sans-serif; font-size: 13.5px; font-weight: 700;
   box-shadow: 0 8px 24px rgba(0,0,0,0.5); cursor: pointer; white-space: nowrap;
 }
 .pill-btn:hover { background: rgba(24, 42, 72, 0.96); border-color: #F2CC74; }
-
 .search-box { position: relative; flex: 1; max-width: 340px; }
 .search-inp {
   width: 100%; padding: 10px 32px 10px 34px; border-radius: 999px;
   background: rgba(11, 22, 40, 0.92); backdrop-filter: blur(12px);
   border: 1.4px solid rgba(215, 180, 106, 0.55); color: #FAF0DC;
-  font-family: 'Noto Sans', sans-serif; font-size: 13.5px; outline: none;
-  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+  font-family: 'Noto Sans', sans-serif; font-size: 13.5px; outline: none; box-shadow: 0 8px 24px rgba(0,0,0,0.5);
 }
 .search-inp::placeholder { color: rgba(226, 210, 178, 0.6); }
 .search-inp:focus { border-color: #F5D68E; }
 .s-ico { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 13px; pointer-events: none; }
-.s-clr {
-  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
-  background: none; border: 0; color: #D9AD60; font-size: 18px; cursor: pointer; padding: 2px 6px; display: none;
-}
+.s-clr { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); background: none; border: 0; color: #D9AD60; font-size: 18px; cursor: pointer; padding: 2px 6px; display: none; }
 .s-clr.on { display: block; }
 .s-drop {
-  position: absolute; top: calc(100% + 8px); left: 0; right: 0;
-  max-height: 55vh; overflow-y: auto; border-radius: 14px;
+  position: absolute; top: calc(100% + 8px); left: 0; right: 0; max-height: 55vh; overflow-y: auto; border-radius: 14px;
   background: rgba(13, 24, 44, 0.97); backdrop-filter: blur(14px);
-  border: 1.4px solid rgba(215, 180, 106, 0.58);
-  box-shadow: 0 18px 42px rgba(0,0,0,0.7); display: none;
+  border: 1.4px solid rgba(215, 180, 106, 0.58); box-shadow: 0 18px 42px rgba(0,0,0,0.7); display: none;
 }
 .s-drop.open { display: block; }
 .s-item {
-  width: 100%; text-align: left; background: transparent; border: 0;
-  border-bottom: 1px solid rgba(215,180,106,0.14); padding: 10px 14px;
-  color: #FAF0DC; font-family: 'Noto Sans', sans-serif; cursor: pointer;
+  width: 100%; text-align: left; background: transparent; border: 0; border-bottom: 1px solid rgba(215,180,106,0.14);
+  padding: 10px 14px; color: #FAF0DC; font-family: 'Noto Sans', sans-serif; cursor: pointer;
   display: flex; justify-content: space-between; align-items: center; gap: 8px;
 }
 .s-item:last-child { border-bottom: 0; }
@@ -178,32 +130,21 @@ html, body {
 .s-item b { font-size: 13.5px; color: #FFF7E4; display: block; }
 .s-item small { font-size: 11.5px; color: #B9C8DF; }
 .s-item span { font-size: 12px; color: #E8C574; font-weight: 700; white-space: nowrap; }
-
-/* Bottom-right Vertical Control Stack */
-.hud-ctrl {
-  position: fixed; right: 12px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 40;
-  display: flex; flex-direction: column; gap: 8px;
-}
+.hud-ctrl { position: fixed; right: 14px; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 40; display: flex; flex-direction: row; gap: 8px; }
 .ctrl-btn {
   width: 44px; height: 44px; border-radius: 12px;
   background: rgba(11, 22, 40, 0.92); backdrop-filter: blur(10px);
   border: 1.4px solid rgba(215, 180, 106, 0.52); color: #F5D68E;
   font-size: 18px; font-weight: 700; cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(0,0,0,0.5);
 }
 .ctrl-btn:hover { background: rgba(28, 48, 82, 0.98); border-color: #FFF0C2; }
-.ctrl-btn.wide {
-  width: auto; padding: 0 13px; font-family: 'Noto Sans', sans-serif; font-size: 12.5px; gap: 5px;
-}
-
-/* Bottom Floating Info / Lineage Pill (when person tapped or searched) */
+.ctrl-btn.wide { width: auto; padding: 0 13px; font-family: 'Noto Sans', sans-serif; font-size: 12.5px; gap: 5px; }
 .info-pill {
-  position: fixed; left: 12px; right: 68px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 40;
+  position: fixed; left: 12px; right: 300px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 40;
   max-width: 680px; padding: 12px 15px; border-radius: 15px;
   background: rgba(13, 25, 46, 0.95); backdrop-filter: blur(14px);
-  border: 1.6px solid rgba(240, 202, 116, 0.72);
-  box-shadow: 0 14px 36px rgba(0,0,0,0.65);
+  border: 1.6px solid rgba(240, 202, 116, 0.72); box-shadow: 0 14px 36px rgba(0,0,0,0.65);
   display: none; align-items: center; justify-content: space-between; gap: 12px;
 }
 .info-pill.on { display: flex; }
@@ -211,28 +152,59 @@ html, body {
 .info-crumbs { font-family: 'Noto Sans', sans-serif; font-size: 12px; color: #E8C574; line-height: 1.35; margin-bottom: 3px; }
 .info-title { font-size: 16px; font-weight: 700; color: #FFF8E6; }
 .info-meta { font-family: 'Noto Sans', sans-serif; font-size: 12.5px; color: #C2D0E6; margin-top: 2px; }
-.info-close {
-  flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%;
-  background: rgba(215,180,106,0.16); border: 1px solid rgba(215,180,106,0.45);
-  color: #F5D68E; font-size: 16px; cursor: pointer;
-}
-
-/* Title badge bottom-left when info pill is closed */
+.info-close { flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; background: rgba(215,180,106,0.16); border: 1px solid rgba(215,180,106,0.45); color: #F5D68E; font-size: 16px; cursor: pointer; }
 .title-badge {
   position: fixed; left: 12px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 30;
   padding: 8px 14px; border-radius: 12px;
   background: rgba(11, 22, 40, 0.84); border: 1px solid rgba(215,180,106,0.34);
-  font-family: 'Noto Sans', sans-serif; font-size: 12.5px; color: #DFD1B4;
-  pointer-events: none;
+  font-family: 'Noto Sans', sans-serif; font-size: 12.5px; color: #DFD1B4; pointer-events: none;
 }
 .title-badge b { color: #F5D68E; }
 .info-pill.on ~ .title-badge { display: none; }
-
 @media (max-width: 520px) {
   .pill-btn { padding: 9px 12px; font-size: 13px; }
   .ctrl-btn.wide span { display: none; }
   .ctrl-btn.wide { width: 44px; padding: 0; }
 }
+#genHeaders { position: absolute; left: 0; right: 0; top: 0; height: 0; z-index: 20; pointer-events: none; overflow: visible; }
+.gh {
+  position: absolute; top: calc(max(12px, env(safe-area-inset-top)) + 54px);
+  transform: translateX(-50%);
+  font-family: 'Noto Sans', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 2px;
+  color: #F0CE7E; background: rgba(11, 22, 40, 0.9); border: 1.3px solid rgba(215, 180, 106, 0.5);
+  padding: 5px 14px; border-radius: 999px; white-space: nowrap;
+}
+
+body.narrow .couple { padding: 8px 10px; gap: 3px; border-radius: 12px; }
+body.narrow .c-line { gap: 5px; }
+body.narrow .c-nm { font-size: 24px; }
+body.narrow .c-yr { font-size: 18px; }
+body.narrow .c-sp { font-size: 19px; }
+body.narrow .c-sp .c-yr { font-size: 16px; }
+body.narrow .couple.root-c .c-nm { font-size: 36px; }
+body.narrow .rtag { font-size: 14px; }
+body.narrow .kbadge { right: 6px; font-size: 13px; padding: 1px 6px; }
+body.narrow .c-line { white-space: normal; flex-wrap: wrap; row-gap: 0; }
+body.narrow .c-nm, body.narrow .c-sp { overflow: visible; white-space: normal; line-height: 1.12; }
+body.narrow .couple { overflow: visible; justify-content: center; }
+body.narrow .kbadge { display: none; }
+body.narrow .couple.root-c .rtag { white-space: normal; text-align: center; line-height: 1.15; }
+body.narrow .heart, body.narrow .dm, body.narrow .df { font-size: 14px; }
+
+@media (max-width: 699px) {
+  .title-badge { bottom: 58px; }
+  .info-pill { right: 12px; bottom: 58px; }
+  .hud-ctrl { flex-direction: row; gap: 6px; right: 8px; bottom: max(10px, env(safe-area-inset-bottom)); }
+  .hud-ctrl .ctrl-btn { width: 38px; height: 38px; font-size: 16px; }
+  .couple.root-c { padding: 6px 6px; }
+  .couple.root-c .c-nm { font-size: 30px; line-height: 1.05; white-space: normal; overflow: visible; }
+  .couple.root-c .rtag { font-size: 11px; letter-spacing: 1px; }
+}
+
+.c-line.c-sp { flex-wrap: wrap; white-space: normal; row-gap: 0; }
+.c-line.c-sp > span { flex-shrink: 0; }
+.c-line.c-sp > span:not(.heart):not(.c-yr) { flex-shrink: 1; min-width: 0; }
+.couple.hask .kbadge { top: 22px; }
 </style>
 </head>
 <body>
@@ -241,8 +213,8 @@ html, body {
     <svg id="edgesSvg"></svg>
     <div id="nodesLayer"></div>
   </div>
+  <div id="genHeaders"></div>
 </div>
-
 <div class="hud-top">
   <a id="backBtn" class="pill-btn" href="./">← Буцах</a>
   <div class="search-box">
@@ -252,7 +224,6 @@ html, body {
     <div id="searchDrop" class="s-drop"></div>
   </div>
 </div>
-
 <div id="infoPill" class="info-pill">
   <div class="info-main">
     <div id="infoCrumbs" class="info-crumbs"></div>
@@ -261,16 +232,13 @@ html, body {
   </div>
   <button id="infoClose" class="info-close" type="button" aria-label="Хаах">✕</button>
 </div>
-
 <div id="titleBadge" class="title-badge">Ачаалж байна…</div>
-
 <div class="hud-ctrl">
   <button id="btnZin" class="ctrl-btn" type="button" title="Томруулах">＋</button>
   <button id="btnZout" class="ctrl-btn" type="button" title="Жижигрүүлэх">−</button>
   <button id="btnFit" class="ctrl-btn wide" type="button" title="Бүгдийг харах">🌐 <span>Бүгд</span></button>
-  <button id="btnRoot" class="ctrl-btn wide" type="button" title="Үндсэн өвөг рүү">🎯 <span>Төв</span></button>
+  <button id="btnRoot" class="ctrl-btn wide" type="button" title="1–3-р үе рүү">🎯 <span>Төв</span></button>
 </div>
-
 <script>
 (function () {
   'use strict';
@@ -278,57 +246,62 @@ html, body {
   var SLUG = (Q.get('f') || 'chinggis').replace(/[^a-z0-9_-]/gi, '') || 'chinggis';
   document.getElementById('backBtn').href = './?f=' + encodeURIComponent(SLUG) + '&open=1';
 
-  var fam = null, byId = {}, kidsOf = {}, spouseOf = {}, layoutMap = {};
-  var worldW = 2000, worldH = 1200, rootId = null;
-
-  // Viewport transform state: screen = world * scale + tx/ty
+  var fam = null, byId = {}, kidsOf = {}, spouseOf = {}, layoutMap = {}, genRows = {};
+  var worldW = 3000, worldH = 3000, rootId = null, maxDepth = 1;
   var tx = 0, ty = 0, scale = 1.0;
-  var MIN_S = 0.05, MAX_S = 1.85;
+  function VH() { var v = document.getElementById('viewport'); return v ? v.clientHeight : window.innerHeight; }
+  var MIN_S = 0.03, MAX_S = 1.85;
   var vp = document.getElementById('viewport');
   var world = document.getElementById('world');
 
-  function esc(s) {
-    return String(s || '').replace(/[&<>"']/g, function (c) {
-      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
-    });
-  }
+  function esc(s) { return String(s || '').replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
   function shortName(s) { return String(s || '').split('\\')[0].trim(); }
-  function shortSpouse(s) {
-    var x = shortName(s);
-    if (x.indexOf('-') > 0) {
-      var segs = x.split('-');
-      if (segs[segs.length - 1].length >= 3) return segs[segs.length - 1].trim();
-    }
-    return x;
+  function spouseNames(p) {
+    return (p.spouse || '').split(',').map(function (x) { return shortName(x); }).filter(Boolean).join(', ');
+  }
+  function spouseYears(p) {
+    return (p.spouse_years || '').split(/[\\,]/).map(function (x) { return x.trim(); }).filter(Boolean).join(', ');
   }
 
   function applyTransform(animate) {
     world.classList.toggle('anim', !!animate);
     world.style.transform = 'translate3d(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px,0) scale(' + scale.toFixed(4) + ')';
+    updateSticky();
   }
-
+  function updateSticky() {
+    document.querySelectorAll('#genHeaders .gh').forEach(function (el) {
+      var sx = tx + parseFloat(el.dataset.wx) * scale;
+      el.style.left = sx.toFixed(1) + 'px';
+      el.style.opacity = (sx < -60 || sx > window.innerWidth + 60) ? '0' : '1';
+      el.style.fontSize = Math.max(10, Math.min(15, 14 * Math.max(scale, 0.7))).toFixed(1) + 'px';
+    });
+  }
   function focusWorldPoint(wx, wy, targetScale, animate) {
     scale = Math.max(MIN_S, Math.min(MAX_S, targetScale));
     tx = (window.innerWidth / 2) - wx * scale;
-    ty = (window.innerHeight / 2) - wy * scale;
+    ty = (VH() / 2) - wy * scale;
     applyTransform(animate);
   }
-
   function fitAll(animate) {
-    var padX = 48, padY = 120;
-    var s = Math.min((window.innerWidth - padX) / worldW, (window.innerHeight - padY) / worldH);
+    var padX = 30, padY = 130;
+    var s = Math.min((window.innerWidth - padX) / worldW, (VH() - padY) / worldH);
     s = Math.max(MIN_S, Math.min(1.0, s));
     focusWorldPoint(worldW / 2, worldH / 2, s, animate);
   }
-
   function focusRoot(animate) {
     var r = layoutMap[rootId];
     if (!r) return;
-    var s = window.innerWidth < 600 ? 0.68 : 0.92;
-    // Frame root + Gen 2 + Gen 3 nicely in upper-middle of screen
-    scale = s;
-    tx = (window.innerWidth / 2) - r.cx * scale;
-    ty = (window.innerHeight < 600 ? 105 : 115) - (r.y - 20) * scale;
+    var mob = window.innerWidth < 600;
+    if (NARROW) {
+      // Fit columns 1-3 across the phone width; fonts are large, so names stay readable.
+      var span = COL_X0 + 2 * COL_PITCH + CARD_W + 12;
+      scale = Math.max(0.5, Math.min(1, (window.innerWidth - 8) / span));
+      tx = 4 - (COL_X0 - 6) * scale;
+    } else {
+      scale = 1.0;
+      tx = 70 - (COL_X0 - 30) * scale;
+    }
+    ty = (VH() * (NARROW ? 0.30 : 0.30)) - r.cy * scale;
     applyTransform(animate);
   }
 
@@ -338,117 +311,100 @@ html, body {
     if (!p.parent && p.spouse && byId[p.spouse]) return byId[p.spouse];
     return p;
   }
-
   function ancestorsOf(id) {
     var b = bloodNode(id), chain = [], guard = 0;
     while (b && guard++ < 40) { chain.unshift(b); b = b.parent ? byId[b.parent] : null; }
     return chain;
   }
 
-  // ===== TIDY BOTTOM-UP HORIZONTAL TOP-DOWN TREE LAYOUT (0 OVERLAPS) =====
-  var CARD_H = 68, ROOT_H = 82, ROW_GAP = 165, H_GAP = 26, PAD_L = 160, PAD_T = 110;
-
-  function coupleWidth(p, isRoot) {
-    var sps = (spouseOf[p.id] || []).filter(Boolean);
-    var base = isRoot ? 215 : 140;
-    return base + sps.length * (118 + 20);
-  }
+  // ===== LEFT -> RIGHT BRACKET LAYOUT (generations = columns, people flow top -> bottom) =====
+  var NARROW = window.innerWidth < 700;
+    var CARD_W = NARROW ? 196 : 350, COL_PITCH = NARROW ? 236 : 490, COL_X0 = NARROW ? 16 : 50, ROW_PITCH = 108, PAD_T = 170, CARD_H1 = 80, CARD_H2 = 150, ROOT_H = 124;
+    if (NARROW) document.body.classList.add('narrow');
 
   function buildLayout() {
     var root = byId[fam.root] || (fam.people || [])[0];
     while (root && root.parent && byId[root.parent]) root = byId[root.parent];
     rootId = root.id;
 
-    // 1. Post-order subtree widths
-    function measure(id, depth) {
+    function isBlood(p) { return !p.spouse || !!p.parent; }
+    function kids(id) { return (kidsOf[id] || []).filter(isBlood); }
+
+    // Column-packed layout: every generation is its own column, packed top-to-bottom
+    // in family (DFS) order with a fixed gap, so siblings of early generations sit
+    // close together. Each parent is then centred vertically on its own children
+    // (clamped so it never overlaps the previous card in its column).
+    var GAP = 22;
+    function walk(id, depth) {
+      if (depth > maxDepth) maxDepth = depth;
       var p = byId[id];
-      var isRoot = (depth === 1);
-      var w = coupleWidth(p, isRoot);
-      var ks = kidsOf[id] || [];
-      var childrenSum = 0;
-      var kidLayouts = ks.map(function (k, i) {
-        var kl = measure(k.id, depth + 1);
-        childrenSum += kl.subW + (i > 0 ? H_GAP : 0);
-        return kl;
+      var ks = kids(id);
+      var sps = spouseNames(p);
+      var h = depth === 1 ? ROOT_H : (sps ? (NARROW ? CARD_H2 + 10 : CARD_H2) : (NARROW ? CARD_H1 + 26 : CARD_H1));
+      if (depth === 1 && NARROW) h = ROOT_H + 30;
+      var x = COL_X0 + (depth - 1) * COL_PITCH;
+      layoutMap[id] = { id: id, depth: depth, x: x, cy: 0, y: 0, w: CARD_W, h: h, kids: ks.map(function (k) { return k.id; }) };
+      (genRows[depth] = genRows[depth] || []).push(id);
+      ks.forEach(function (k) { walk(k.id, depth + 1); });
+    }
+    walk(root.id, 1);
+    for (var g = 1; g <= maxDepth; g++) {
+      var cursor = PAD_T;
+      (genRows[g] || []).forEach(function (id, i) {
+        var n = layoutMap[id];
+        if (i > 0) cursor += GAP;
+        n.y = cursor; n.cy = cursor + n.h / 2;
+        cursor += n.h;
       });
-      return { id: id, depth: depth, w: w, h: isRoot ? ROOT_H : CARD_H, subW: Math.max(w, childrenSum), kids: kidLayouts };
     }
-    var tree = measure(root.id, 1);
+    // Columns stay packed in family order (see above), so siblings are always adjacent.
 
-    // 2. Pre-order x/y assignment
-    var maxDepth = 1;
-    function place(node, leftX) {
-      if (node.depth > maxDepth) maxDepth = node.depth;
-      var cx = leftX + node.subW / 2;
-      var y = PAD_T + (node.depth - 1) * ROW_GAP;
-      layoutMap[node.id] = { id: node.id, depth: node.depth, cx: cx, x: cx - node.w / 2, y: y, w: node.w, h: node.h, kids: node.kids };
-      if (node.kids.length) {
-        var kidsTot = node.kids.reduce(function (s, k, i) { return s + k.subW + (i > 0 ? H_GAP : 0); }, 0);
-        var curX = cx - kidsTot / 2;
-        node.kids.forEach(function (k) {
-          place(k, curX);
-          curX += k.subW + H_GAP;
-        });
-      }
-    }
-    place(tree, PAD_L);
+    var maxCy = 0;
+    Object.values(layoutMap).forEach(function (n) { maxCy = Math.max(maxCy, n.cy + n.h / 2); });
+    worldW = COL_X0 + (maxDepth - 1) * COL_PITCH + CARD_W + 60;
+    worldH = maxCy + 140;
 
-    worldW = tree.subW + PAD_L * 2;
-    worldH = PAD_T + (maxDepth - 1) * ROW_GAP + CARD_H + 140;
-
-    // 3. Render SVG orthogonal edges
+    // Bracket edges
     var svg = document.getElementById('edgesSvg');
     svg.setAttribute('width', worldW);
     svg.setAttribute('height', worldH);
     var edgeHtml = [];
     Object.values(layoutMap).forEach(function (n) {
       if (!n.kids.length) return;
-      var py = n.y + n.h;
-      var midY = py + (ROW_GAP - n.h) * 0.48;
+      var x1 = n.x + n.w, mx = x1 + (COL_PITCH - CARD_W) / 2;
+      var ys = n.kids.map(function (k) { return layoutMap[k].cy; });
+      var top = Math.min.apply(null, ys.concat([n.cy])), bot = Math.max.apply(null, ys.concat([n.cy]));
+      edgeHtml.push('<path data-from="' + esc(n.id) + '" data-spine="1" d="M ' + x1 + ' ' + n.cy.toFixed(1) + ' H ' + mx + ' M ' + mx + ' ' + top.toFixed(1) + ' V ' + bot.toFixed(1) + '"/>');
       n.kids.forEach(function (k) {
-        var kn = layoutMap[k.id];
-        var d = 'M ' + n.cx.toFixed(1) + ' ' + py.toFixed(1) +
-                ' V ' + midY.toFixed(1) +
-                ' H ' + kn.cx.toFixed(1) +
-                ' V ' + kn.y.toFixed(1);
-        edgeHtml.push('<path data-from="' + esc(n.id) + '" data-to="' + esc(k.id) + '" d="' + d + '"/>');
+        var kn = layoutMap[k];
+        edgeHtml.push('<path data-from="' + esc(n.id) + '" data-to="' + esc(k) + '" d="M ' + mx + ' ' + kn.cy.toFixed(1) + ' H ' + kn.x + '"/>');
       });
     });
     svg.innerHTML = edgeHtml.join('');
 
-    // 4. Render Generation Row Labels + Couple Nodes
-    var layer = document.getElementById('nodesLayer');
-    var nodesHtml = [];
-    for (var g = 1; g <= maxDepth; g++) {
-      var gy = PAD_T + (g - 1) * ROW_GAP + CARD_H / 2;
-      nodesHtml.push('<div class="gen-row-lbl" style="top:' + gy + 'px">' + g + '-р үе</div>');
+    // Column bands + headers + cards
+    var nodesHtml = [], stickyHtml = [];
+    for (var gg = 1; gg <= maxDepth; gg++) {
+      var bx = COL_X0 + (gg - 1) * COL_PITCH - (COL_PITCH - CARD_W) / 2;
+      nodesHtml.push('<div class="gen-band' + (gg % 2 === 0 ? ' alt' : '') + '" style="left:' + bx + 'px;width:' + COL_PITCH + 'px;height:' + worldH + 'px"></div>');
+      stickyHtml.push('<div class="gh" data-wx="' + (COL_X0 + (gg - 1) * COL_PITCH + CARD_W / 2) + '">' + gg + '-р үе</div>');
     }
-
     Object.values(layoutMap).forEach(function (n) {
       var p = byId[n.id];
-      var sps = (spouseOf[p.id] || []).filter(Boolean);
-      var isRoot = (n.depth === 1);
-      var isCust = (p.id === 'p_1_1_1_8_5');
-      var gDot = (p.bio || '').toLowerCase().indexOf('эмэгтэй') >= 0 ? '<span class="df">●</span>' : '<span class="dm">■</span>';
-
-      var h = '<div class="couple' + (isRoot ? ' root-c' : '') + '" data-cid="' + esc(p.id) + '" style="left:' + n.x.toFixed(1) + 'px;top:' + n.y.toFixed(1) + 'px;width:' + n.w + 'px;height:' + n.h + 'px;">';
-      h += '<button type="button" class="pnode' + (isCust ? ' cust' : '') + '" data-pid="' + esc(p.id) + '">' +
-        '<span class="p-gen">' + n.depth + '-р үе' + (isCust ? ' · ★' : '') + '</span>' +
-        '<span class="p-nm">' + (isRoot ? '' : gDot) + esc(shortName(p.name)) + '</span>' +
-        (p.years ? '<span class="p-yr">' + esc(p.years) + '</span>' : '') +
-      '</button>';
-      sps.forEach(function (s) {
-        h += '<span class="hbar">♥</span>' +
-          '<button type="button" class="pnode sp" data-pid="' + esc(s.id) + '">' +
-            '<span class="p-gen">Хань</span>' +
-            '<span class="p-nm">' + esc(shortSpouse(s.name)) + '</span>' +
-            (s.years ? '<span class="p-yr">' + esc(s.years) + '</span>' : '') +
-          '</button>';
-      });
+      var isRoot = n.depth === 1, isCust = p.id === 'p_1_1_1_8_5';
+      var fem = (p.bio || '').toLowerCase().indexOf('эмэгтэй') >= 0;
+      var sps = spouseNames(p), syr = spouseYears(p);
+      var h = '<div class="couple' + (isRoot ? ' root-c' : '') + (isCust ? ' cust' : '') + (n.kids.length && !isRoot ? ' hask' : '') + '" data-cid="' + esc(p.id) + '" style="left:' + n.x + 'px;top:' + n.y.toFixed(1) + 'px;width:' + n.w + 'px;height:' + n.h + 'px;">';
+      if (isRoot) h += '<span class="rtag">1-Р ҮЕ · ҮНДСЭН ӨВӨГ</span>';
+      h += '<div class="c-line"><span class="' + (fem ? 'df' : 'dm') + '">' + (fem ? '●' : '■') + '</span><span class="c-nm">' + (isCust ? '★ ' : '') + esc(shortName(p.name)) + '</span>' + (p.years ? '<span class="c-yr">· ' + esc(p.years) + '</span>' : '') + '</div>';
+      if (sps) h += '<div class="c-line c-sp"><span class="heart">♥</span><span>' + esc(sps) + '</span>' + (syr ? '<span class="c-yr">· ' + esc(syr) + '</span>' : '') + '</div>';
+      if (n.kids.length) h += '<span class="kbadge">' + n.kids.length + '</span>';
       h += '</div>';
       nodesHtml.push(h);
     });
-    layer.innerHTML = nodesHtml.join('');
+    document.getElementById('nodesLayer').innerHTML = nodesHtml.join('');
+    document.getElementById('genHeaders').innerHTML = stickyHtml.join('');
+    updateSticky();
 
     var bloodCnt = Object.keys(layoutMap).length;
     var spCnt = (fam.people || []).length - bloodCnt;
@@ -473,19 +429,19 @@ html, body {
       if (c) c.classList.add('lit');
       if (i > 0) {
         var prev = chain[i - 1];
-        var edge = document.querySelector('#edgesSvg path[data-from="' + CSS.escape(prev.id) + '"][data-to="' + CSS.escape(anc.id) + '"]');
-        if (edge) {
-          edge.classList.add('lit');
-          edge.parentNode.appendChild(edge); // bring lit golden line to front
-        }
+        document.querySelectorAll('#edgesSvg path[data-from="' + CSS.escape(prev.id) + '"]').forEach(function (edge) {
+          if (edge.hasAttribute('data-spine') || edge.getAttribute('data-to') === anc.id) {
+            edge.classList.add('lit');
+            edge.parentNode.appendChild(edge);
+          }
+        });
       }
     });
     var tc = document.querySelector('.couple[data-cid="' + CSS.escape(b.id) + '"]');
     if (tc) tc.classList.add('target');
 
-    // Bottom floating info pill
-    var sps = (spouseOf[b.id] || []).filter(Boolean).map(function (s) { return shortName(s.name); }).join(', ');
-    var kCnt = (kidsOf[b.id] || []).length;
+    var sps = spouseNames(b);
+    var kCnt = (layoutMap[b.id] && layoutMap[b.id].kids.length) || 0;
     document.getElementById('infoCrumbs').textContent = chain.map(function (x) { return shortName(x.name); }).join(' › ');
     document.getElementById('infoTitle').textContent = shortName(p.name) + (p.years ? ' · ' + p.years : '') + ' (' + chain.length + '-р үе)';
     var meta = [];
@@ -497,60 +453,50 @@ html, body {
 
     if (fly && layoutMap[b.id]) {
       var n = layoutMap[b.id];
-      var targetS = window.innerWidth < 600 ? 0.92 : 1.05;
-      focusWorldPoint(n.cx, n.y + n.h / 2, targetS, true);
+      var mob = window.innerWidth < 600;
+      var targetS = mob ? 0.95 : 1.0;
+      scale = targetS;
+      tx = window.innerWidth / 2 - (n.x + n.w / 2) * scale;
+      ty = VH() / 2 - n.cy * scale;
+      applyTransform(true);
     }
   }
 
-  // ===== SMOOTH PAN & PINCH-ZOOM (DESKTOP + MOBILE) =====
+  // ===== PAN & ZOOM =====
   var isDrag = false, dragMoved = false, sx = 0, sy = 0, stx = 0, sty = 0;
   vp.addEventListener('mousedown', function (e) {
     if (e.button !== 0) return;
     isDrag = true; dragMoved = false;
     sx = e.clientX; sy = e.clientY; stx = tx; sty = ty;
-    vp.classList.add('grabbing');
-    world.classList.remove('anim');
+    vp.classList.add('grabbing'); world.classList.remove('anim');
   });
   window.addEventListener('mousemove', function (e) {
     if (!isDrag) return;
     var dx = e.clientX - sx, dy = e.clientY - sy;
     if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragMoved = true;
-    tx = stx + dx; ty = sty + dy;
-    applyTransform(false);
+    tx = stx + dx; ty = sty + dy; applyTransform(false);
   });
   window.addEventListener('mouseup', function () { isDrag = false; vp.classList.remove('grabbing'); });
-
-  // Desktop mouse wheel zoom toward cursor
   vp.addEventListener('wheel', function (e) {
-    e.preventDefault();
-    world.classList.remove('anim');
+    e.preventDefault(); world.classList.remove('anim');
     var factor = e.deltaY < 0 ? 1.14 : 0.88;
     var nextS = Math.max(MIN_S, Math.min(MAX_S, scale * factor));
     var wx = (e.clientX - tx) / scale, wy = (e.clientY - ty) / scale;
-    scale = nextS;
-    tx = e.clientX - wx * scale;
-    ty = e.clientY - wy * scale;
+    scale = nextS; tx = e.clientX - wx * scale; ty = e.clientY - wy * scale;
     applyTransform(false);
   }, { passive: false });
 
-  // Mobile 1-finger pan + 2-finger pinch-to-zoom around pinch midpoint
-  var tMode = null, pDist0 = 0, pScale0 = 1, pMidX = 0, pMidY = 0, pWx = 0, pWy = 0;
+  var tMode = null, pDist0 = 0, pScale0 = 1, pWx = 0, pWy = 0;
   function touchDist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
   vp.addEventListener('touchstart', function (e) {
     if (e.target.closest('.hud-top, .hud-ctrl, .info-pill')) return;
     world.classList.remove('anim');
-    if (e.touches.length === 1) {
-      tMode = 'pan'; dragMoved = false;
-      sx = e.touches[0].clientX; sy = e.touches[0].clientY; stx = tx; sty = ty;
-    } else if (e.touches.length === 2) {
-      e.preventDefault();
-      tMode = 'pinch';
-      pDist0 = touchDist(e.touches) || 1;
-      pScale0 = scale;
-      pMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-      pMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-      pWx = (pMidX - tx) / scale;
-      pWy = (pMidY - ty) / scale;
+    if (e.touches.length === 1) { tMode = 'pan'; dragMoved = false; sx = e.touches[0].clientX; sy = e.touches[0].clientY; stx = tx; sty = ty; }
+    else if (e.touches.length === 2) {
+      e.preventDefault(); tMode = 'pinch';
+      pDist0 = touchDist(e.touches) || 1; pScale0 = scale;
+      var mx = (e.touches[0].clientX + e.touches[1].clientX) / 2, my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      pWx = (mx - tx) / scale; pWy = (my - ty) / scale;
     }
   }, { passive: false });
   vp.addEventListener('touchmove', function (e) {
@@ -559,40 +505,30 @@ html, body {
     if (tMode === 'pan' && e.touches.length === 1) {
       var dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
       if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragMoved = true;
-      tx = stx + dx; ty = sty + dy;
-      applyTransform(false);
+      tx = stx + dx; ty = sty + dy; applyTransform(false);
     } else if (tMode === 'pinch' && e.touches.length === 2) {
       var d = touchDist(e.touches);
-      var midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
-      var midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      var midX = (e.touches[0].clientX + e.touches[1].clientX) / 2, midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
       scale = Math.max(MIN_S, Math.min(MAX_S, pScale0 * (d / pDist0)));
-      tx = midX - pWx * scale;
-      ty = midY - pWy * scale;
-      applyTransform(false);
+      tx = midX - pWx * scale; ty = midY - pWy * scale; applyTransform(false);
     }
   }, { passive: false });
   vp.addEventListener('touchend', function (e) {
     if (e.touches.length === 0) tMode = null;
-    else if (e.touches.length === 1) {
-      tMode = 'pan';
-      sx = e.touches[0].clientX; sy = e.touches[0].clientY; stx = tx; sty = ty;
-    }
+    else if (e.touches.length === 1) { tMode = 'pan'; sx = e.touches[0].clientX; sy = e.touches[0].clientY; stx = tx; sty = ty; }
   });
 
-  // Node tap
   document.getElementById('nodesLayer').addEventListener('click', function (e) {
     if (dragMoved) return;
-    var btn = e.target.closest('.pnode[data-pid]');
-    if (btn) selectPerson(btn.getAttribute('data-pid'), false);
+    var c = e.target.closest('.couple[data-cid]');
+    if (c) selectPerson(c.getAttribute('data-cid'), false);
   });
 
-  // Controls
   function zoomCenter(factor) {
-    var cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+    var cx = window.innerWidth / 2, cy = VH() / 2;
     var wx = (cx - tx) / scale, wy = (cy - ty) / scale;
     scale = Math.max(MIN_S, Math.min(MAX_S, scale * factor));
-    tx = cx - wx * scale; ty = cy - wy * scale;
-    applyTransform(true);
+    tx = cx - wx * scale; ty = cy - wy * scale; applyTransform(true);
   }
   document.getElementById('btnZin').addEventListener('click', function () { zoomCenter(1.3); });
   document.getElementById('btnZout').addEventListener('click', function () { zoomCenter(0.76); });
@@ -600,14 +536,13 @@ html, body {
   document.getElementById('btnRoot').addEventListener('click', function () { focusRoot(true); });
   document.getElementById('infoClose').addEventListener('click', clearHighlight);
 
-  // Search
   var sInp = document.getElementById('searchInp'), sClr = document.getElementById('searchClr'), sDrop = document.getElementById('searchDrop');
   function doSearch() {
     var q = (sInp.value || '').trim().toLowerCase();
     sClr.classList.toggle('on', q.length > 0);
     if (!q) { sDrop.classList.remove('open'); sDrop.innerHTML = ''; return; }
     var hits = (fam.people || []).filter(function (p) {
-      return (p.name || '').toLowerCase().indexOf(q) >= 0 || (p.years || '').toLowerCase().indexOf(q) >= 0;
+      return (p.name || '').toLowerCase().indexOf(q) >= 0 || (p.years || '').toLowerCase().indexOf(q) >= 0 || (p.spouse || '').toLowerCase().indexOf(q) >= 0;
     }).slice(0, 18);
     if (!hits.length) sDrop.innerHTML = '<div class="s-item"><small>Илэрц олдсонгүй</small></div>';
     else sDrop.innerHTML = hits.map(function (p) {
@@ -627,7 +562,6 @@ html, body {
   });
   document.addEventListener('click', function (e) { if (!e.target.closest('.search-box')) sDrop.classList.remove('open'); });
 
-  // Boot
   fetch('families/' + SLUG + '.json', { cache: 'no-store' })
     .then(function (r) { return r.json(); })
     .then(function (d) {
@@ -640,14 +574,16 @@ html, body {
           (spouseOf[p.id] = spouseOf[p.id] || []).push(byId[p.spouse]);
         }
       });
+      // spouse birth years: families JSON stores spouse as separate person with years
+      Object.keys(spouseOf).forEach(function (id) {
+        var sps = (spouseOf[id] || []).filter(Boolean);
+        if (byId[id] && sps.length) byId[id].spouse_years = sps.map(function (s) { return s.years || ''; }).join(', ');
+        if (byId[id] && sps.length && !byId[id].spouse) byId[id].spouse = sps.map(function (s) { return s.name; }).join(', ');
+      });
       buildLayout();
       var deepP = Q.get('p');
-      if (deepP && byId[deepP]) {
-        focusRoot(false);
-        setTimeout(function () { selectPerson(deepP, true); }, 120);
-      } else {
-        focusRoot(false);
-      }
+      if (deepP && byId[deepP]) { focusRoot(false); setTimeout(function () { selectPerson(deepP, true); }, 120); }
+      else focusRoot(false);
     })
     .catch(function (e) {
       document.getElementById('titleBadge').textContent = 'Алдаа: өгөгдөл ачаалж чадсангүй';
