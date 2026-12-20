@@ -126,7 +126,7 @@ body.um-dir-mode #umTreeWrap { display: none !important; }
 
 /* Floating Zoom & Center HUD */
 .um-hud {
-  position: absolute; right: 14px; bottom: 14px; z-index: 25;
+  position: absolute; right: 14px; top: 12px; z-index: 25;
   display: flex; align-items: center; gap: 5px; padding: 5px 8px;
   background: rgba(11, 20, 36, 0.92); backdrop-filter: blur(8px);
   border: 1px solid rgba(217, 173, 96, 0.48); border-radius: 12px;
