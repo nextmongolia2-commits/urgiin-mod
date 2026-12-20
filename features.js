@@ -3,6 +3,7 @@
   var Q = new URLSearchParams(location.search);
   var SLUG = (Q.get('f') || 'chinggis').replace(/[^a-z0-9_-]/gi, '') || 'chinggis';
   var fam = null, byId = {}, kidsOf = {}, spouseOf = {};
+  var dirGen = 'all', dirBranch = 'all', dirQuery = '';
 
   function esc(s) {
     return String(s || '').replace(/[&<>"']/g, function (c) {
@@ -17,6 +18,26 @@
     t.classList.add('on');
     clearTimeout(t._umT);
     t._umT = setTimeout(function () { t.classList.remove('on'); }, 2400);
+  }
+
+  // Proper Mongolian Cyrillic genitive suffix (-гийн / -ийн / -ын / -н)
+  function mnGenitive(name) {
+    var n = String(name || '').trim();
+    if (!n) return '';
+    var lo = n.toLowerCase();
+    var last = lo.slice(-1), last2 = lo.slice(-2);
+    if (/[й]$/.test(last)) return n + 'н';
+    if (/(аа|ээ|оо|өө|уу|үү|ий|ай|эй|ой|үй)$/.test(last2)) return n + 'гийн';
+    if (/[иьжчшгк]$/.test(last)) return n + 'ийн';
+    if (/[аоуяё]/.test(lo) && !/[эөүе]/.test(lo)) return n + 'ын';
+    return n + 'ийн';
+  }
+
+  function childWord(p) {
+    var b = (p.bio || '').toLowerCase();
+    if (b.indexOf('эрэгтэй') >= 0) return 'хүү';
+    if (b.indexOf('эмэгтэй') >= 0) return 'охин';
+    return 'үр';
   }
 
   function indexData(d) {
@@ -48,15 +69,51 @@
     return chain;
   }
 
+  function genOf(id) {
+    return ancestorsOf(id).length || 1;
+  }
+
+  function topBranchId(id) {
+    var c = ancestorsOf(id);
+    return c.length >= 2 ? c[1].id : (c[0] ? c[0].id : '');
+  }
+
+  function setPage(mode) {
+    var isDir = (mode === 'dir');
+    document.body.classList.toggle('um-dir-mode', isDir);
+    var tTree = document.getElementById('umTabTree');
+    var tDir = document.getElementById('umTabDir');
+    if (tTree) tTree.classList.toggle('active', !isDir);
+    if (tDir) tDir.classList.toggle('active', isDir);
+    if (isDir) renderDirectory();
+  }
+
   function clearLit() {
     document.querySelectorAll('.card.um-lit, .card.um-target').forEach(function (el) {
       el.classList.remove('um-lit', 'um-target');
     });
   }
 
+  // Ensure all ancestor .br nodes of a card are expanded before highlighting/scrolling
+  function expandPathTo(id) {
+    var el = document.querySelector('#sheet .card[data-id="' + CSS.escape(id) + '"]');
+    if (!el) return;
+    var cur = el.parentElement;
+    while (cur && cur.id !== 'sheet') {
+      if (cur.classList && cur.classList.contains('br') && cur.classList.contains('um-collapsed')) {
+        cur.classList.remove('um-collapsed');
+        var btn = cur.querySelector(':scope > .um-br-toggle');
+        if (btn) btn.textContent = '▾ ' + btn.dataset.cnt + ' хүүхэд';
+      }
+      cur = cur.parentElement;
+    }
+  }
+
   function highlightLineage(id, scrollToTarget) {
     var p = byId[id];
     if (!p) return;
+    if (document.body.classList.contains('um-dir-mode')) setPage('tree');
+    expandPathTo(id);
     clearLit();
     var chain = ancestorsOf(id);
     var litIds = new Set(chain.map(function (x) { return x.id; }));
@@ -70,7 +127,6 @@
       targetEl.classList.add('um-target');
       if (scrollToTarget) targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-    // Render golden breadcrumb bar
     var bar = document.getElementById('umLineageBar');
     var crumbs = document.getElementById('umCrumbs');
     if (bar && crumbs) {
@@ -87,6 +143,135 @@
     }
   }
 
+  // Decorate every tree card with clear Mongolian parent tag + add branch collapse/expand toggles
+  function decorateTree() {
+    document.querySelectorAll('#sheet .card[data-id]').forEach(function (el) {
+      var id = el.getAttribute('data-id');
+      var p = byId[id];
+      if (!p) return;
+      var ct = el.querySelector('.ct');
+      if (ct && !ct.querySelector('.um-ptag')) {
+        var tagTxt = '';
+        if (p.parent && byId[p.parent]) {
+          tagTxt = mnGenitive(byId[p.parent].name) + ' ' + childWord(p);
+        } else if (p.spouse && byId[p.spouse]) {
+          tagTxt = mnGenitive(byId[p.spouse].name) + ' хань';
+        }
+        if (tagTxt) {
+          var sp = document.createElement('span');
+          sp.className = 'um-ptag';
+          sp.textContent = tagTxt;
+          ct.insertBefore(sp, ct.firstChild);
+        }
+      }
+    });
+
+    document.querySelectorAll('#sheet .br').forEach(function (br) {
+      var sub = br.querySelector(':scope > .sub');
+      var card = br.querySelector(':scope > .card[data-id]');
+      if (!sub || !card || br.querySelector(':scope > .um-br-toggle')) return;
+      var pid = card.getAttribute('data-id');
+      var cnt = (kidsOf[pid] || []).length;
+      if (!cnt) return;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'um-br-toggle';
+      btn.dataset.cnt = String(cnt);
+      btn.textContent = '▾ ' + cnt + ' хүүхэд';
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var col = br.classList.toggle('um-collapsed');
+        btn.textContent = (col ? '▸ +' : '▾ ') + cnt + ' хүүхэд';
+      });
+      sub.insertAdjacentElement('beforebegin', btn);
+    });
+  }
+
+  function setDepthCollapse(maxGen) {
+    document.querySelectorAll('#sheet .br').forEach(function (br) {
+      var card = br.querySelector(':scope > .card[data-id]');
+      var btn = br.querySelector(':scope > .um-br-toggle');
+      if (!card || !btn) return;
+      var g = genOf(card.getAttribute('data-id'));
+      var shouldCol = (maxGen > 0 && g >= maxGen);
+      br.classList.toggle('um-collapsed', shouldCol);
+      btn.textContent = (shouldCol ? '▸ +' : '▾ ') + btn.dataset.cnt + ' хүүхэд';
+    });
+  }
+
+  // ===== PAGE 2: ГЭР БҮЛИЙН ЛАВЛАХ ("Хэн хэний хүүхэд вэ?") =====
+  function renderDirectory() {
+    var grid = document.getElementById('umDirGrid');
+    var cntEl = document.getElementById('umDirCount');
+    if (!grid) return;
+
+    var households = (fam.people || []).filter(function (p) {
+      return (!p.spouse || p.parent) && (kidsOf[p.id] || []).length > 0;
+    });
+
+    var q = dirQuery.trim().toLowerCase();
+    var filtered = households.filter(function (p) {
+      var g = genOf(p.id);
+      if (dirGen !== 'all' && String(g) !== String(dirGen)) return false;
+      if (dirBranch !== 'all' && p.id !== fam.root && topBranchId(p.id) !== dirBranch) return false;
+      if (q) {
+        var ks = kidsOf[p.id] || [];
+        var sps = spouseOf[p.id] || [];
+        var hay = [p.name, p.years, p.bio].concat(
+          ks.map(function (k) { return k.name + ' ' + (k.years || ''); }),
+          sps.map(function (s) { return s ? s.name : ''; })
+        ).join(' ').toLowerCase();
+        if (hay.indexOf(q) < 0) return false;
+      }
+      return true;
+    });
+
+    // Sort by generation then natural order
+    filtered.sort(function (a, b) { return genOf(a.id) - genOf(b.id); });
+    if (cntEl) cntEl.textContent = filtered.length + ' өрх харагдаж байна';
+
+    if (!filtered.length) {
+      grid.innerHTML = '<div class="um-hh-card"><p style="color:#CBB286">Шүүлтэд тохирох өрх олдсонгүй.</p></div>';
+      return;
+    }
+
+    grid.innerHTML = filtered.map(function (p) {
+      var g = genOf(p.id);
+      var ks = kidsOf[p.id] || [];
+      var sps = (spouseOf[p.id] || []).filter(Boolean);
+      var spText = sps.map(function (s) { return s.name + (s.years ? ' (' + s.years + ')' : ''); }).join(', ');
+      var chain = ancestorsOf(p.id);
+      var pathStr = chain.length > 1 ? chain.slice(0, -1).map(function (x) { return x.name; }).join(' › ') : 'Үндсэн өвөг';
+
+      var kidsHtml = ks.map(function (k, idx) {
+        var gkCnt = (kidsOf[k.id] || []).length;
+        var has = gkCnt > 0;
+        var isCust = (k.id === 'p_1_1_1_8_5');
+        return '<button type="button" class="um-kid-chip' + (has ? ' has-kids' : '') + '" data-dir-kid="' + esc(k.id) + '" data-has-hh="' + (has ? '1' : '0') + '">' +
+          '<span>' + (idx + 1) + '. ' + (isCust ? '★ ' : '') + esc(k.name) + '</span>' +
+          (k.years ? '<span class="k-yr">' + esc(k.years) + '</span>' : '') +
+          (has ? '<span class="k-cnt">' + gkCnt + ' хүүхэд</span>' : '') +
+        '</button>';
+      }).join('');
+
+      return '<article class="um-hh-card" id="hh_' + esc(p.id) + '">' +
+        '<div class="um-hh-top">' +
+          '<div>' +
+            '<div class="um-hh-parent">' + esc(p.name) + (p.years ? '<span class="um-hh-yr">' + esc(p.years) + '</span>' : '') + '</div>' +
+            (spText ? '<div class="um-hh-spouse">♥ ' + esc(spText) + '</div>' : '') +
+            '<div class="um-hh-path">Удам: ' + esc(pathStr) + '</div>' +
+          '</div>' +
+          '<span class="um-hh-gen">' + g + '-р үе</span>' +
+        '</div>' +
+        '<div class="um-hh-kids-lbl">Үр хүүхдүүд (' + ks.length + '):</div>' +
+        '<div class="um-hh-kids">' + kidsHtml + '</div>' +
+        '<div class="um-hh-foot">' +
+          '<button type="button" class="um-tree-jump" data-jump="' + esc(p.id) + '">🌳 Мод дээр харах →</button>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+  }
+
   function computeRelationship(idA, idB) {
     var a = byId[idA], b = byId[idB];
     if (!a || !b) return null;
@@ -96,9 +281,7 @@
     }
     var cA = ancestorsOf(idA), cB = ancestorsOf(idB);
     var lca = null, idx = 0;
-    while (idx < cA.length && idx < cB.length && cA[idx].id === cB[idx].id) {
-      lca = cA[idx]; idx++;
-    }
+    while (idx < cA.length && idx < cB.length && cA[idx].id === cB[idx].id) { lca = cA[idx]; idx++; }
     if (!lca) return { badge: 'Шууд холбоо олдсонгүй', desc: 'Энэ хоёр хүний дундын өвөг энэ бүртгэлд олдсонгүй.', lca: null, pathA: cA, pathB: cB };
     var dA = cA.length - idx, dB = cB.length - idx;
     var badge = '', desc = '';
@@ -130,7 +313,7 @@
     var spouses = people.filter(function (p) { return p.spouse && !p.parent; });
     var genCounts = {}, maxGen = 0, males = 0, females = 0, years = [];
     blood.forEach(function (p) {
-      var g = ancestorsOf(p.id).length || 1;
+      var g = genOf(p.id);
       genCounts[g] = (genCounts[g] || 0) + 1;
       if (g > maxGen) maxGen = g;
       if ((p.bio || '').indexOf('Эрэгтэй') >= 0) males++;
@@ -140,17 +323,11 @@
     });
     var yrRange = years.length ? (Math.min.apply(null, years) + '–' + Math.max.apply(null, years)) : '—';
     var maxGVal = Math.max.apply(null, Object.values(genCounts).concat([1]));
+    var topParents = blood.map(function (p) { return { p: p, n: (kidsOf[p.id] || []).length }; })
+      .filter(function (x) { return x.n > 0; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 5);
 
-    // Top parents by children count
-    var topParents = blood.map(function (p) {
-      return { p: p, n: (kidsOf[p.id] || []).length };
-    }).filter(function (x) { return x.n > 0; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 5);
-
-    // Branch breakdown (children of root)
     var root = byId[fam.root] || blood[0];
-    function countSub(id) {
-      var n = 1; (kidsOf[id] || []).forEach(function (k) { n += countSub(k.id); }); return n;
-    }
+    function countSub(id) { var n = 1; (kidsOf[id] || []).forEach(function (k) { n += countSub(k.id); }); return n; }
     var branches = (kidsOf[root.id] || []).map(function (k) { return { p: k, n: countSub(k.id) }; });
 
     var body = document.getElementById('umStatsBody');
@@ -160,7 +337,6 @@
       '<div class="um-kpi"><b>' + maxGen + ' үе</b><span>Нийт үе</span></div>' +
       '<div class="um-kpi"><b>' + esc(yrRange) + '</b><span>Оны хүрээ</span></div>' +
     '</div>';
-
     h += '<div class="um-sec-h">Үеийн тархалт</div><div class="um-bars">';
     for (var g = 1; g <= maxGen; g++) {
       var cnt = genCounts[g] || 0;
@@ -168,14 +344,12 @@
       h += '<div class="um-bar-row"><span>' + g + '-р үе</span><div class="um-bar-track"><div class="um-bar-fill" style="width:' + pct + '%"></div></div><b>' + cnt + '</b></div>';
     }
     h += '</div>';
-
     if (males + females > 0) {
       var mp = Math.round((males / (males + females)) * 100);
       h += '<div class="um-sec-h">Хүйсийн харьцаа</div>' +
         '<div class="um-ratio"><div class="um-ratio-m" style="width:' + mp + '%"></div><div class="um-ratio-f" style="width:' + (100 - mp) + '%"></div></div>' +
         '<div class="um-ratio-lbl"><span>■ Эрэгтэй: ' + males + ' (' + mp + '%)</span><span>● Эмэгтэй: ' + females + ' (' + (100 - mp) + '%)</span></div>';
     }
-
     if (branches.length > 1) {
       h += '<div class="um-sec-h">Үндсэн салбарууд (' + esc(root.name) + ')</div><div class="um-top-list">';
       branches.forEach(function (b) {
@@ -183,7 +357,6 @@
       });
       h += '</div>';
     }
-
     if (topParents.length) {
       h += '<div class="um-sec-h">Хамгийн олон хүүхэдтэй өрхүүд</div><div class="um-top-list">';
       topParents.forEach(function (x) {
@@ -196,22 +369,40 @@
 
   function injectUI() {
     var head = document.querySelector('#treeArea .head');
-    if (!head || document.getElementById('umToolbar')) return;
+    if (!head || document.getElementById('umPageTabs')) return;
 
-    // 1. Toolbar (Search + Relationship Finder + Stats)
+    var blood = (fam.people || []).filter(function (p) { return !p.spouse || p.parent; });
+    var maxGen = blood.reduce(function (m, p) { return Math.max(m, genOf(p.id)); }, 1);
+    var hhCount = blood.filter(function (p) { return (kidsOf[p.id] || []).length > 0; }).length;
+    var root = byId[fam.root] || blood[0];
+    var topBranches = root ? (kidsOf[root.id] || []) : [];
+
+    // 0. 2-Page Segmented Top Navigation
+    var tabs = document.createElement('nav');
+    tabs.id = 'umPageTabs';
+    tabs.className = 'um-tabs';
+    tabs.setAttribute('aria-label', 'Хуудас сонгох');
+    tabs.innerHTML =
+      '<button id="umTabTree" class="um-tab active" type="button">🌳 Ургийн мод <small>' + blood.length + ' хүн</small></button>' +
+      '<button id="umTabDir" class="um-tab" type="button">📖 Гэр бүлийн лавлах <small>' + hhCount + ' өрх · Хэн хэний хүүхэд вэ?</small></button>';
+    head.insertAdjacentElement('afterend', tabs);
+
+    // 1. Page 1 Toolbar (Search + Collapse/Expand + Relationship Finder + Stats)
     var tb = document.createElement('div');
     tb.id = 'umToolbar';
     tb.className = 'um-toolbar';
     tb.innerHTML =
       '<div class="um-search-wrap">' +
         '<span class="um-search-ico">🔍</span>' +
-        '<input id="umSearch" class="um-search" type="search" placeholder="Нэр эсвэл төрсөн оноор хайх… (ж.нь: Батпүрэв, 1975)">' +
+        '<input id="umSearch" class="um-search" type="search" placeholder="Нэр эсвэл төрсөн оноор хайх… (ж.нь: Батпүрэв)">' +
         '<button id="umSearchClear" class="um-search-clear" type="button" aria-label="Цэвэрлэх">×</button>' +
         '<div id="umResults" class="um-results"></div>' +
       '</div>' +
+      '<button id="umExpAll" class="um-tbtn" type="button">📂 Бүгдийг дэлгэх</button>' +
+      '<button id="umCol3" class="um-tbtn" type="button">📁 1–3 үе</button>' +
       '<button id="umRelBtn" class="um-tbtn" type="button">🔗 Холбоо олох</button>' +
       '<button id="umStatsBtn" class="um-tbtn" type="button">📊 Статистик</button>';
-    head.insertAdjacentElement('afterend', tb);
+    tabs.insertAdjacentElement('afterend', tb);
 
     // 2. Golden Lineage Breadcrumb Bar
     var lb = document.createElement('div');
@@ -225,11 +416,40 @@
       '</div>';
     tb.insertAdjacentElement('afterend', lb);
 
-    // 3. Stats Modal
+    // 3. Page 2: Гэр бүлийн лавлах Container
+    var genPills = '<button type="button" class="um-pill on" data-dgen="all">Бүх үе</button>';
+    for (var g = 1; g <= maxGen; g++) {
+      genPills += '<button type="button" class="um-pill" data-dgen="' + g + '">' + g + '-р үе</button>';
+    }
+    var brPills = '';
+    if (topBranches.length > 1) {
+      brPills = '<div class="um-pill-row"><span class="um-pill-lbl">Салбар:</span>' +
+        '<button type="button" class="um-pill on" data-dbr="all">Бүгд</button>' +
+        topBranches.map(function (b) {
+          return '<button type="button" class="um-pill" data-dbr="' + esc(b.id) + '">' + esc(mnGenitive(b.name)) + ' салбар</button>';
+        }).join('') + '</div>';
+    }
+    var dir = document.createElement('section');
+    dir.id = 'umDirPage';
+    dir.innerHTML =
+      '<div class="um-dir-intro">' +
+        '<h3>📖 Гэр бүлийн лавлах — Хэн хэний хүүхэд вэ?</h3>' +
+        '<p>Эцэг эх бүрийн дор тэдний бүх үр хүүхдийг дугаарлан цэгцэллээ. Хүүхдийн нэр дээр дарвал түүний өрх эсвэл ургийн мод руу шууд очно.</p>' +
+        '<div class="um-dir-filters">' +
+          '<div class="um-pill-row"><span class="um-pill-lbl">Үе:</span>' + genPills + '</div>' +
+          brPills +
+          '<div class="um-dir-search-row">' +
+            '<input id="umDirSearch" class="um-search" type="search" placeholder="Эцэг эх эсвэл хүүхдийн нэр, оноор шүүх…">' +
+            '<span id="umDirCount" class="um-dir-count"></span>' +
+          '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div id="umDirGrid" class="um-dir-grid"></div>';
+    lb.insertAdjacentElement('afterend', dir);
+
+    // 4. Stats Modal
     var sm = document.createElement('div');
-    sm.id = 'umStatsModal';
-    sm.className = 'um-modal';
-    sm.hidden = true;
+    sm.id = 'umStatsModal'; sm.className = 'um-modal'; sm.hidden = true;
     sm.innerHTML =
       '<div class="um-scrim" data-um-close></div>' +
       '<div class="um-panel" role="dialog" aria-modal="true">' +
@@ -240,11 +460,9 @@
       '</div>';
     document.body.appendChild(sm);
 
-    // 4. Relationship Finder Modal
+    // 5. Relationship Finder Modal
     var rm = document.createElement('div');
-    rm.id = 'umRelModal';
-    rm.className = 'um-modal';
-    rm.hidden = true;
+    rm.id = 'umRelModal'; rm.className = 'um-modal'; rm.hidden = true;
     rm.innerHTML =
       '<div class="um-scrim" data-um-close></div>' +
       '<div class="um-panel" role="dialog" aria-modal="true">' +
@@ -269,15 +487,11 @@
       var lbl = p.name + (p.years ? ' (' + p.years + ')' : '') + (p.role ? ' · ' + p.role : '');
       return '<option value="' + esc(p.id) + '">' + esc(lbl) + '</option>';
     }).join('');
-    selA.innerHTML = opts;
-    selB.innerHTML = opts;
-    // Smart defaults: pick Batpurev + a relative from another branch if zundui, else root + last
+    selA.innerHTML = opts; selB.innerHTML = opts;
     if (byId['p_1_1_1_8_5'] && byId['p_1_1_1_2_1_1']) {
-      selA.value = 'p_1_1_1_8_5';
-      selB.value = 'p_1_1_1_2_1_1';
+      selA.value = 'p_1_1_1_8_5'; selB.value = 'p_1_1_1_2_1_1';
     } else if (fam.people.length > 2) {
-      selA.value = fam.people[0].id;
-      selB.value = fam.people[fam.people.length - 1].id;
+      selA.value = fam.people[0].id; selB.value = fam.people[fam.people.length - 1].id;
     }
     updateRelView();
   }
@@ -287,8 +501,7 @@
     if (!selA || !selB || !out) return;
     var r = computeRelationship(selA.value, selB.value);
     if (!r) return;
-    var h = '<div class="um-rel-badge">' + esc(r.badge) + '</div>' +
-      '<p class="um-rel-desc">' + esc(r.desc) + '</p>';
+    var h = '<div class="um-rel-badge">' + esc(r.badge) + '</div><p class="um-rel-desc">' + esc(r.desc) + '</p>';
     if (r.lca) {
       h += '<div class="um-rel-paths">' +
         '<div class="um-rel-col"><h5>1-р хүний зам</h5>' +
@@ -296,17 +509,66 @@
         '</div>' +
         '<div class="um-rel-col"><h5>2-р хүний зам</h5>' +
           r.pathB.map(function (x, i) { return '<div class="um-rel-step' + (i === 0 ? ' lca' : '') + '">' + (i === 0 ? '★ ' : '↳ ') + esc(x.name) + (x.years ? ' (' + esc(x.years) + ')' : '') + '</div>'; }).join('') +
-        '</div>' +
-      '</div>';
+        '</div></div>';
     }
     out.innerHTML = h;
   }
 
   function bindEvents() {
-    var inp = document.getElementById('umSearch');
-    var clr = document.getElementById('umSearchClear');
-    var res = document.getElementById('umResults');
+    document.getElementById('umTabTree').addEventListener('click', function () { setPage('tree'); });
+    document.getElementById('umTabDir').addEventListener('click', function () { setPage('dir'); });
+    document.getElementById('umExpAll').addEventListener('click', function () { setDepthCollapse(0); showToast('Бүх салбарыг дэлгэлээ ✓'); });
+    document.getElementById('umCol3').addEventListener('click', function () { setDepthCollapse(3); showToast('1–3 үеийг хураангуйллаа ✓'); });
 
+    // Directory filters
+    document.getElementById('umDirPage').addEventListener('click', function (e) {
+      var gp = e.target.closest('[data-dgen]');
+      if (gp) {
+        dirGen = gp.getAttribute('data-dgen');
+        document.querySelectorAll('[data-dgen]').forEach(function (x) { x.classList.toggle('on', x === gp); });
+        renderDirectory();
+        return;
+      }
+      var bp = e.target.closest('[data-dbr]');
+      if (bp) {
+        dirBranch = bp.getAttribute('data-dbr');
+        document.querySelectorAll('[data-dbr]').forEach(function (x) { x.classList.toggle('on', x === bp); });
+        renderDirectory();
+        return;
+      }
+      var kc = e.target.closest('[data-dir-kid]');
+      if (kc) {
+        var kidId = kc.getAttribute('data-dir-kid');
+        var hasHh = kc.getAttribute('data-has-hh') === '1';
+        if (hasHh) {
+          // Reset filters if target household card isn't visible yet
+          var targetCard = document.getElementById('hh_' + kidId);
+          if (!targetCard) {
+            dirGen = 'all'; dirBranch = 'all'; dirQuery = '';
+            document.getElementById('umDirSearch').value = '';
+            document.querySelectorAll('[data-dgen]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-dgen') === 'all'); });
+            document.querySelectorAll('[data-dbr]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-dbr') === 'all'); });
+            renderDirectory();
+            targetCard = document.getElementById('hh_' + kidId);
+          }
+          if (targetCard) {
+            targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            targetCard.classList.add('flash');
+            setTimeout(function () { targetCard.classList.remove('flash'); }, 1800);
+          }
+        } else {
+          highlightLineage(kidId, true);
+        }
+      }
+    });
+
+    document.getElementById('umDirSearch').addEventListener('input', function (e) {
+      dirQuery = e.target.value || '';
+      renderDirectory();
+    });
+
+    // Search on Page 1
+    var inp = document.getElementById('umSearch'), clr = document.getElementById('umSearchClear'), res = document.getElementById('umResults');
     function doSearch() {
       var q = (inp.value || '').trim().toLowerCase();
       clr.classList.toggle('on', q.length > 0);
@@ -320,22 +582,19 @@
         res.innerHTML = '<div class="um-res-item"><span class="um-res-sub">Илэрц олдсонгүй</span></div>';
       } else {
         res.innerHTML = matches.map(function (p) {
+          var pTag = (p.parent && byId[p.parent]) ? (mnGenitive(byId[p.parent].name) + ' ' + childWord(p)) : (p.role || '');
           return '<button type="button" class="um-res-item" data-jump="' + esc(p.id) + '">' +
-            '<div><div class="um-res-nm">' + esc(p.name) + '</div><div class="um-res-sub">' + esc(p.role || '') + (p.bio ? ' · ' + esc(p.bio.slice(0, 42)) : '') + '</div></div>' +
+            '<div><div class="um-res-nm">' + esc(p.name) + '</div><div class="um-res-sub">' + esc(pTag) + '</div></div>' +
             '<span class="um-res-yr">' + esc(p.years || '') + '</span></button>';
         }).join('');
       }
       res.classList.add('open');
     }
-
     inp.addEventListener('input', doSearch);
     inp.addEventListener('focus', doSearch);
     clr.addEventListener('click', function () { inp.value = ''; doSearch(); inp.focus(); });
-    document.addEventListener('click', function (e) {
-      if (!e.target.closest('.um-search-wrap')) res.classList.remove('open');
-    });
+    document.addEventListener('click', function (e) { if (!e.target.closest('.um-search-wrap')) res.classList.remove('open'); });
 
-    // Jump handler (from search results, crumbs, stats)
     document.addEventListener('click', function (e) {
       var j = e.target.closest('[data-jump]');
       if (!j) return;
@@ -345,7 +604,6 @@
       highlightLineage(pid, true);
     });
 
-    // Clicking any card on the tree also updates Golden Lineage Path
     document.addEventListener('click', function (e) {
       var c = e.target.closest('#sheet .card[data-id]');
       if (!c) return;
@@ -359,27 +617,16 @@
 
     document.getElementById('umCopyLink').addEventListener('click', function () {
       var pid = document.getElementById('umLineageBar').dataset.pid;
-      var url = location.origin + location.pathname + '?f=' + encodeURIComponent(SLUG) + '&p=' + encodeURIComponent(pid) + '&intro=0';
+      var url = location.origin + location.pathname + '?f=' + encodeURIComponent(SLUG) + '&p=' + encodeURIComponent(pid);
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(url).then(function () { showToast('Шууд холбоос хуулагдлаа ✓'); });
-      } else {
-        showToast(url);
-      }
+      } else { showToast(url); }
     });
 
-    document.getElementById('umStatsBtn').addEventListener('click', function () {
-      renderStats();
-      document.getElementById('umStatsModal').hidden = false;
-    });
-
-    document.getElementById('umRelBtn').addEventListener('click', function () {
-      populateRelSelects();
-      document.getElementById('umRelModal').hidden = false;
-    });
-
+    document.getElementById('umStatsBtn').addEventListener('click', function () { renderStats(); document.getElementById('umStatsModal').hidden = false; });
+    document.getElementById('umRelBtn').addEventListener('click', function () { populateRelSelects(); document.getElementById('umRelModal').hidden = false; });
     document.getElementById('umRelA').addEventListener('change', updateRelView);
     document.getElementById('umRelB').addEventListener('change', updateRelView);
-
     document.addEventListener('click', function (e) {
       if (e.target.hasAttribute('data-um-close')) {
         var m = e.target.closest('.um-modal');
@@ -388,18 +635,35 @@
     });
   }
 
-  // Boot: load family JSON (same source as app.js) and attach UI once DOM is ready
+  // Wait for app.js to populate #secKids, then decorate cards & branch toggles (and re-decorate on edit re-renders)
+  function waitAndDecorate() {
+    var sheet = document.getElementById('treeArea');
+    var obs = new MutationObserver(function () {
+      if (document.querySelector('#sheet .card[data-id]')) {
+        decorateTree();
+      }
+    });
+    if (sheet) obs.observe(sheet, { childList: true, subtree: true });
+    decorateTree();
+  }
+
   fetch('families/' + SLUG + '.json', { cache: 'no-store' })
     .then(function (r) { return r.json(); })
     .then(function (d) {
       indexData(d);
       injectUI();
-      // Deep-link support: ?p=<id>
+      waitAndDecorate();
+      // For huge trees (>60 people), collapse deep branches (4+ gen) cleanly on initial view if no deep-link ?p=
       var deepP = Q.get('p');
+      var tabQ = Q.get('tab');
       if (deepP && byId[deepP]) {
         var sk = document.getElementById('skipBtn');
         if (sk && document.body.classList.contains('intro-on')) sk.click();
         setTimeout(function () { highlightLineage(deepP, true); }, 600);
+      } else if (tabQ === 'dir') {
+        var sk2 = document.getElementById('skipBtn');
+        if (sk2 && document.body.classList.contains('intro-on')) sk2.click();
+        setPage('dir');
       }
     })
     .catch(function (e) { console.error('features.js boot err:', e); });
