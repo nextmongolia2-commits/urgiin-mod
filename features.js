@@ -405,7 +405,8 @@
       '<button id="umExpAll" class="um-tbtn" type="button">📂 Бүгдийг дэлгэх</button>' +
       '<button id="umCol3" class="um-tbtn" type="button">📁 1–3 үе</button>' +
       '<button id="umRelBtn" class="um-tbtn" type="button">🔗 Холбоо олох</button>' +
-      '<button id="umStatsBtn" class="um-tbtn" type="button">📊 Статистик</button>';
+      '<button id="umStatsBtn" class="um-tbtn" type="button">📊 Статистик</button>' +
+      '<a id="umMapBtn" class="um-map-cta" href="map.html?f=' + encodeURIComponent(SLUG) + '">🗺️ Бүтэн дэлгэцээр харах (' + blood.length + ' хүн)</a>';
     tabs.insertAdjacentElement('afterend', tb);
 
     var lb = document.createElement('div');
@@ -606,7 +607,8 @@
     .then(function (d) {
       indexData(d);
       injectUI();
-      var deepP = Q.get('p'), tabQ = Q.get('tab');
+      var deepP = Q.get('p'), tabQ = Q.get('tab'), openQ = Q.get('open');
+      if (openQ === '1') { var sk0 = document.getElementById('skipBtn'); if (sk0 && document.body.classList.contains('intro-on')) sk0.click(); }
       if (deepP && byId[deepP]) {
         var sk = document.getElementById('skipBtn');
         if (sk && document.body.classList.contains('intro-on')) sk.click();

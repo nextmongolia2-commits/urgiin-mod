@@ -379,3 +379,13 @@ body.um-dir-mode #umDirPage { display: block; }
   .um-tree-vp { height: 500px; padding: 18px 16px 56px; }
   .um-tree-hint { display: none; }
 }
+
+.um-map-cta {
+  padding: 8px 13px; border-radius: 9px; font-family: inherit; font-size: 13px; font-weight: 700;
+  text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  background: linear-gradient(180deg, #F4D27C 0%, #C8943A 100%);
+  color: #161006; border: 1px solid #FFF2C8;
+  box-shadow: 0 4px 14px rgba(240, 202, 116, 0.3);
+  transition: transform .15s, box-shadow .15s;
+}
+.um-map-cta:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(240, 202, 116, 0.48); }

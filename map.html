@@ -1,0 +1,659 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0B1628">
+<title>Ургийн мод · Бүтэн дэлгэц</title>
+<link rel="icon" href="art/ulzii.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts.css">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body {
+  width: 100vw; height: 100dvh; overflow: hidden;
+  background: #0B1628;
+  color: #FAF0DC;
+  font-family: 'Noto Serif', 'DejaVu Serif', Georgia, serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Subtle dot-grid infinite canvas background */
+#viewport {
+  position: fixed; inset: 0; width: 100vw; height: 100dvh; overflow: hidden;
+  background-color: #0B1628;
+  background-image:
+    radial-gradient(circle at 50% 25%, rgba(28, 52, 92, 0.45) 0%, transparent 65%),
+    radial-gradient(rgba(215, 180, 106, 0.13) 1.2px, transparent 1.2px);
+  background-size: 100% 100%, 28px 28px;
+  cursor: grab;
+  touch-action: none;
+}
+#viewport.grabbing { cursor: grabbing; }
+
+#world {
+  position: absolute; top: 0; left: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+#world.anim { transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+
+#edgesSvg {
+  position: absolute; top: 0; left: 0; overflow: visible; pointer-events: none; z-index: 1;
+}
+#edgesSvg path {
+  fill: none; stroke: rgba(215, 180, 106, 0.48); stroke-width: 2.2;
+  stroke-linecap: round; stroke-linejoin: round;
+  transition: stroke 0.2s, stroke-width 0.2s;
+}
+#edgesSvg path.lit {
+  stroke: #F8DF96; stroke-width: 4.5;
+  filter: drop-shadow(0 0 6px rgba(248, 223, 150, 0.7));
+}
+
+#nodesLayer { position: absolute; top: 0; left: 0; z-index: 2; }
+
+/* Generation row guides on far left */
+.gen-row-lbl {
+  position: absolute; left: 28px;
+  font-family: 'Noto Sans', sans-serif; font-size: 13px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase;
+  color: rgba(215, 180, 106, 0.72);
+  background: rgba(11, 22, 40, 0.85);
+  border: 1px solid rgba(215, 180, 106, 0.32);
+  padding: 5px 12px; border-radius: 999px;
+  transform: translateY(-50%);
+  pointer-events: none; white-space: nowrap;
+}
+
+/* Couple Unit */
+.couple {
+  position: absolute;
+  display: flex; align-items: stretch; justify-content: center;
+  padding: 5px; border-radius: 13px;
+  background: rgba(15, 29, 53, 0.94);
+  border: 1.6px solid rgba(215, 180, 106, 0.46);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.48);
+  transition: border-color .2s, box-shadow .2s;
+}
+.couple.root-c {
+  background: linear-gradient(180deg, #F6DE9F 0%, #D5A850 58%, #B2822E 100%);
+  border: 2.5px solid #FFF4CE; padding: 7px 14px;
+  box-shadow: 0 0 36px rgba(240, 202, 116, 0.4), 0 10px 28px rgba(0,0,0,0.55);
+}
+.couple.lit {
+  border-color: #F8DF96;
+  box-shadow: 0 0 0 2.5px rgba(248, 223, 150, 0.55), 0 0 26px rgba(248, 223, 150, 0.35);
+}
+.couple.target {
+  border-color: #FFF6CE;
+  box-shadow: 0 0 0 4px #F6D072, 0 0 40px rgba(246, 208, 114, 0.72);
+  z-index: 10;
+}
+
+.pnode {
+  background: linear-gradient(180deg, rgba(28, 49, 85, 0.96), rgba(16, 30, 55, 0.98));
+  border: 1px solid rgba(215, 180, 106, 0.34); border-radius: 9px;
+  padding: 6px 10px; width: 128px;
+  color: #FFF7E4; font-family: inherit; text-align: center; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+}
+.pnode:hover { border-color: #F2CC74; background: rgba(42, 70, 115, 0.98); }
+.pnode.sp {
+  background: linear-gradient(180deg, rgba(46, 34, 52, 0.94), rgba(27, 21, 36, 0.98));
+  border-color: rgba(235, 165, 180, 0.36); width: 118px;
+}
+.pnode.cust {
+  background: linear-gradient(180deg, rgba(96, 70, 22, 0.96), rgba(48, 35, 11, 0.98));
+  border-color: #F7E1A0;
+}
+.couple.root-c .pnode {
+  background: transparent; border: 0; color: #161006; width: 185px; padding: 6px 8px;
+}
+.p-gen { font-family: 'Noto Sans', sans-serif; font-size: 9.5px; letter-spacing: 1px; text-transform: uppercase; color: #D4B268; font-weight: 700; }
+.couple.root-c .p-gen { color: #4A3410; font-size: 11px; }
+.p-nm {
+  font-size: 13.5px; font-weight: 700; line-height: 1.15;
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.couple.root-c .p-nm { font-size: 21px; letter-spacing: 1px; }
+.p-yr { font-family: 'Noto Sans', sans-serif; font-size: 11px; color: #E8C574; font-weight: 600; }
+.couple.root-c .p-yr { color: #3D2B0D; font-size: 12.5px; }
+.dm { color: #6EB5F7; font-size: 9px; flex-shrink: 0; }
+.df { color: #F08DA5; font-size: 9px; flex-shrink: 0; }
+.hbar { display: flex; align-items: center; padding: 0 5px; color: #F08DA5; font-size: 11px; font-weight: 700; }
+
+/* ===== MINIMAL FLOATING HUD ===== */
+.hud-top {
+  position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; right: 12px; z-index: 40;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  pointer-events: none;
+}
+.hud-top > * { pointer-events: auto; }
+
+.pill-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 10px 14px; border-radius: 999px; text-decoration: none;
+  background: rgba(11, 22, 40, 0.9); backdrop-filter: blur(12px);
+  border: 1.4px solid rgba(215, 180, 106, 0.55); color: #FAF0DC;
+  font-family: 'Noto Sans', sans-serif; font-size: 13.5px; font-weight: 700;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5); cursor: pointer; white-space: nowrap;
+}
+.pill-btn:hover { background: rgba(24, 42, 72, 0.96); border-color: #F2CC74; }
+
+.search-box { position: relative; flex: 1; max-width: 340px; }
+.search-inp {
+  width: 100%; padding: 10px 32px 10px 34px; border-radius: 999px;
+  background: rgba(11, 22, 40, 0.92); backdrop-filter: blur(12px);
+  border: 1.4px solid rgba(215, 180, 106, 0.55); color: #FAF0DC;
+  font-family: 'Noto Sans', sans-serif; font-size: 13.5px; outline: none;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+}
+.search-inp::placeholder { color: rgba(226, 210, 178, 0.6); }
+.search-inp:focus { border-color: #F5D68E; }
+.s-ico { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 13px; pointer-events: none; }
+.s-clr {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  background: none; border: 0; color: #D9AD60; font-size: 18px; cursor: pointer; padding: 2px 6px; display: none;
+}
+.s-clr.on { display: block; }
+.s-drop {
+  position: absolute; top: calc(100% + 8px); left: 0; right: 0;
+  max-height: 55vh; overflow-y: auto; border-radius: 14px;
+  background: rgba(13, 24, 44, 0.97); backdrop-filter: blur(14px);
+  border: 1.4px solid rgba(215, 180, 106, 0.58);
+  box-shadow: 0 18px 42px rgba(0,0,0,0.7); display: none;
+}
+.s-drop.open { display: block; }
+.s-item {
+  width: 100%; text-align: left; background: transparent; border: 0;
+  border-bottom: 1px solid rgba(215,180,106,0.14); padding: 10px 14px;
+  color: #FAF0DC; font-family: 'Noto Sans', sans-serif; cursor: pointer;
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+}
+.s-item:last-child { border-bottom: 0; }
+.s-item:hover { background: rgba(215,180,106,0.16); }
+.s-item b { font-size: 13.5px; color: #FFF7E4; display: block; }
+.s-item small { font-size: 11.5px; color: #B9C8DF; }
+.s-item span { font-size: 12px; color: #E8C574; font-weight: 700; white-space: nowrap; }
+
+/* Bottom-right Vertical Control Stack */
+.hud-ctrl {
+  position: fixed; right: 12px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 40;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.ctrl-btn {
+  width: 44px; height: 44px; border-radius: 12px;
+  background: rgba(11, 22, 40, 0.92); backdrop-filter: blur(10px);
+  border: 1.4px solid rgba(215, 180, 106, 0.52); color: #F5D68E;
+  font-size: 18px; font-weight: 700; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+}
+.ctrl-btn:hover { background: rgba(28, 48, 82, 0.98); border-color: #FFF0C2; }
+.ctrl-btn.wide {
+  width: auto; padding: 0 13px; font-family: 'Noto Sans', sans-serif; font-size: 12.5px; gap: 5px;
+}
+
+/* Bottom Floating Info / Lineage Pill (when person tapped or searched) */
+.info-pill {
+  position: fixed; left: 12px; right: 68px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 40;
+  max-width: 680px; padding: 12px 15px; border-radius: 15px;
+  background: rgba(13, 25, 46, 0.95); backdrop-filter: blur(14px);
+  border: 1.6px solid rgba(240, 202, 116, 0.72);
+  box-shadow: 0 14px 36px rgba(0,0,0,0.65);
+  display: none; align-items: center; justify-content: space-between; gap: 12px;
+}
+.info-pill.on { display: flex; }
+.info-main { min-width: 0; }
+.info-crumbs { font-family: 'Noto Sans', sans-serif; font-size: 12px; color: #E8C574; line-height: 1.35; margin-bottom: 3px; }
+.info-title { font-size: 16px; font-weight: 700; color: #FFF8E6; }
+.info-meta { font-family: 'Noto Sans', sans-serif; font-size: 12.5px; color: #C2D0E6; margin-top: 2px; }
+.info-close {
+  flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%;
+  background: rgba(215,180,106,0.16); border: 1px solid rgba(215,180,106,0.45);
+  color: #F5D68E; font-size: 16px; cursor: pointer;
+}
+
+/* Title badge bottom-left when info pill is closed */
+.title-badge {
+  position: fixed; left: 12px; bottom: max(16px, env(safe-area-inset-bottom)); z-index: 30;
+  padding: 8px 14px; border-radius: 12px;
+  background: rgba(11, 22, 40, 0.84); border: 1px solid rgba(215,180,106,0.34);
+  font-family: 'Noto Sans', sans-serif; font-size: 12.5px; color: #DFD1B4;
+  pointer-events: none;
+}
+.title-badge b { color: #F5D68E; }
+.info-pill.on ~ .title-badge { display: none; }
+
+@media (max-width: 520px) {
+  .pill-btn { padding: 9px 12px; font-size: 13px; }
+  .ctrl-btn.wide span { display: none; }
+  .ctrl-btn.wide { width: 44px; padding: 0; }
+}
+</style>
+</head>
+<body>
+<div id="viewport">
+  <div id="world">
+    <svg id="edgesSvg"></svg>
+    <div id="nodesLayer"></div>
+  </div>
+</div>
+
+<div class="hud-top">
+  <a id="backBtn" class="pill-btn" href="./">← Буцах</a>
+  <div class="search-box">
+    <span class="s-ico">🔍</span>
+    <input id="searchInp" class="search-inp" type="search" placeholder="Нэр, оноор хайх… (ж.нь: Батпүрэв)">
+    <button id="searchClr" class="s-clr" type="button" aria-label="Цэвэрлэх">×</button>
+    <div id="searchDrop" class="s-drop"></div>
+  </div>
+</div>
+
+<div id="infoPill" class="info-pill">
+  <div class="info-main">
+    <div id="infoCrumbs" class="info-crumbs"></div>
+    <div id="infoTitle" class="info-title"></div>
+    <div id="infoMeta" class="info-meta"></div>
+  </div>
+  <button id="infoClose" class="info-close" type="button" aria-label="Хаах">✕</button>
+</div>
+
+<div id="titleBadge" class="title-badge">Ачаалж байна…</div>
+
+<div class="hud-ctrl">
+  <button id="btnZin" class="ctrl-btn" type="button" title="Томруулах">＋</button>
+  <button id="btnZout" class="ctrl-btn" type="button" title="Жижигрүүлэх">−</button>
+  <button id="btnFit" class="ctrl-btn wide" type="button" title="Бүгдийг харах">🌐 <span>Бүгд</span></button>
+  <button id="btnRoot" class="ctrl-btn wide" type="button" title="Үндсэн өвөг рүү">🎯 <span>Төв</span></button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var Q = new URLSearchParams(location.search);
+  var SLUG = (Q.get('f') || 'chinggis').replace(/[^a-z0-9_-]/gi, '') || 'chinggis';
+  document.getElementById('backBtn').href = './?f=' + encodeURIComponent(SLUG) + '&open=1';
+
+  var fam = null, byId = {}, kidsOf = {}, spouseOf = {}, layoutMap = {};
+  var worldW = 2000, worldH = 1200, rootId = null;
+
+  // Viewport transform state: screen = world * scale + tx/ty
+  var tx = 0, ty = 0, scale = 1.0;
+  var MIN_S = 0.05, MAX_S = 1.85;
+  var vp = document.getElementById('viewport');
+  var world = document.getElementById('world');
+
+  function esc(s) {
+    return String(s || '').replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function shortName(s) { return String(s || '').split('\\')[0].trim(); }
+  function shortSpouse(s) {
+    var x = shortName(s);
+    if (x.indexOf('-') > 0) {
+      var segs = x.split('-');
+      if (segs[segs.length - 1].length >= 3) return segs[segs.length - 1].trim();
+    }
+    return x;
+  }
+
+  function applyTransform(animate) {
+    world.classList.toggle('anim', !!animate);
+    world.style.transform = 'translate3d(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px,0) scale(' + scale.toFixed(4) + ')';
+  }
+
+  function focusWorldPoint(wx, wy, targetScale, animate) {
+    scale = Math.max(MIN_S, Math.min(MAX_S, targetScale));
+    tx = (window.innerWidth / 2) - wx * scale;
+    ty = (window.innerHeight / 2) - wy * scale;
+    applyTransform(animate);
+  }
+
+  function fitAll(animate) {
+    var padX = 48, padY = 120;
+    var s = Math.min((window.innerWidth - padX) / worldW, (window.innerHeight - padY) / worldH);
+    s = Math.max(MIN_S, Math.min(1.0, s));
+    focusWorldPoint(worldW / 2, worldH / 2, s, animate);
+  }
+
+  function focusRoot(animate) {
+    var r = layoutMap[rootId];
+    if (!r) return;
+    var s = window.innerWidth < 600 ? 0.68 : 0.92;
+    // Frame root + Gen 2 + Gen 3 nicely in upper-middle of screen
+    scale = s;
+    tx = (window.innerWidth / 2) - r.cx * scale;
+    ty = (window.innerHeight < 600 ? 105 : 115) - (r.y - 20) * scale;
+    applyTransform(animate);
+  }
+
+  function bloodNode(id) {
+    var p = byId[id];
+    if (!p) return null;
+    if (!p.parent && p.spouse && byId[p.spouse]) return byId[p.spouse];
+    return p;
+  }
+
+  function ancestorsOf(id) {
+    var b = bloodNode(id), chain = [], guard = 0;
+    while (b && guard++ < 40) { chain.unshift(b); b = b.parent ? byId[b.parent] : null; }
+    return chain;
+  }
+
+  // ===== TIDY BOTTOM-UP HORIZONTAL TOP-DOWN TREE LAYOUT (0 OVERLAPS) =====
+  var CARD_H = 68, ROOT_H = 82, ROW_GAP = 165, H_GAP = 26, PAD_L = 160, PAD_T = 110;
+
+  function coupleWidth(p, isRoot) {
+    var sps = (spouseOf[p.id] || []).filter(Boolean);
+    var base = isRoot ? 215 : 140;
+    return base + sps.length * (118 + 20);
+  }
+
+  function buildLayout() {
+    var root = byId[fam.root] || (fam.people || [])[0];
+    while (root && root.parent && byId[root.parent]) root = byId[root.parent];
+    rootId = root.id;
+
+    // 1. Post-order subtree widths
+    function measure(id, depth) {
+      var p = byId[id];
+      var isRoot = (depth === 1);
+      var w = coupleWidth(p, isRoot);
+      var ks = kidsOf[id] || [];
+      var childrenSum = 0;
+      var kidLayouts = ks.map(function (k, i) {
+        var kl = measure(k.id, depth + 1);
+        childrenSum += kl.subW + (i > 0 ? H_GAP : 0);
+        return kl;
+      });
+      return { id: id, depth: depth, w: w, h: isRoot ? ROOT_H : CARD_H, subW: Math.max(w, childrenSum), kids: kidLayouts };
+    }
+    var tree = measure(root.id, 1);
+
+    // 2. Pre-order x/y assignment
+    var maxDepth = 1;
+    function place(node, leftX) {
+      if (node.depth > maxDepth) maxDepth = node.depth;
+      var cx = leftX + node.subW / 2;
+      var y = PAD_T + (node.depth - 1) * ROW_GAP;
+      layoutMap[node.id] = { id: node.id, depth: node.depth, cx: cx, x: cx - node.w / 2, y: y, w: node.w, h: node.h, kids: node.kids };
+      if (node.kids.length) {
+        var kidsTot = node.kids.reduce(function (s, k, i) { return s + k.subW + (i > 0 ? H_GAP : 0); }, 0);
+        var curX = cx - kidsTot / 2;
+        node.kids.forEach(function (k) {
+          place(k, curX);
+          curX += k.subW + H_GAP;
+        });
+      }
+    }
+    place(tree, PAD_L);
+
+    worldW = tree.subW + PAD_L * 2;
+    worldH = PAD_T + (maxDepth - 1) * ROW_GAP + CARD_H + 140;
+
+    // 3. Render SVG orthogonal edges
+    var svg = document.getElementById('edgesSvg');
+    svg.setAttribute('width', worldW);
+    svg.setAttribute('height', worldH);
+    var edgeHtml = [];
+    Object.values(layoutMap).forEach(function (n) {
+      if (!n.kids.length) return;
+      var py = n.y + n.h;
+      var midY = py + (ROW_GAP - n.h) * 0.48;
+      n.kids.forEach(function (k) {
+        var kn = layoutMap[k.id];
+        var d = 'M ' + n.cx.toFixed(1) + ' ' + py.toFixed(1) +
+                ' V ' + midY.toFixed(1) +
+                ' H ' + kn.cx.toFixed(1) +
+                ' V ' + kn.y.toFixed(1);
+        edgeHtml.push('<path data-from="' + esc(n.id) + '" data-to="' + esc(k.id) + '" d="' + d + '"/>');
+      });
+    });
+    svg.innerHTML = edgeHtml.join('');
+
+    // 4. Render Generation Row Labels + Couple Nodes
+    var layer = document.getElementById('nodesLayer');
+    var nodesHtml = [];
+    for (var g = 1; g <= maxDepth; g++) {
+      var gy = PAD_T + (g - 1) * ROW_GAP + CARD_H / 2;
+      nodesHtml.push('<div class="gen-row-lbl" style="top:' + gy + 'px">' + g + '-р үе</div>');
+    }
+
+    Object.values(layoutMap).forEach(function (n) {
+      var p = byId[n.id];
+      var sps = (spouseOf[p.id] || []).filter(Boolean);
+      var isRoot = (n.depth === 1);
+      var isCust = (p.id === 'p_1_1_1_8_5');
+      var gDot = (p.bio || '').toLowerCase().indexOf('эмэгтэй') >= 0 ? '<span class="df">●</span>' : '<span class="dm">■</span>';
+
+      var h = '<div class="couple' + (isRoot ? ' root-c' : '') + '" data-cid="' + esc(p.id) + '" style="left:' + n.x.toFixed(1) + 'px;top:' + n.y.toFixed(1) + 'px;width:' + n.w + 'px;height:' + n.h + 'px;">';
+      h += '<button type="button" class="pnode' + (isCust ? ' cust' : '') + '" data-pid="' + esc(p.id) + '">' +
+        '<span class="p-gen">' + n.depth + '-р үе' + (isCust ? ' · ★' : '') + '</span>' +
+        '<span class="p-nm">' + (isRoot ? '' : gDot) + esc(shortName(p.name)) + '</span>' +
+        (p.years ? '<span class="p-yr">' + esc(p.years) + '</span>' : '') +
+      '</button>';
+      sps.forEach(function (s) {
+        h += '<span class="hbar">♥</span>' +
+          '<button type="button" class="pnode sp" data-pid="' + esc(s.id) + '">' +
+            '<span class="p-gen">Хань</span>' +
+            '<span class="p-nm">' + esc(shortSpouse(s.name)) + '</span>' +
+            (s.years ? '<span class="p-yr">' + esc(s.years) + '</span>' : '') +
+          '</button>';
+      });
+      h += '</div>';
+      nodesHtml.push(h);
+    });
+    layer.innerHTML = nodesHtml.join('');
+
+    var bloodCnt = Object.keys(layoutMap).length;
+    var spCnt = (fam.people || []).length - bloodCnt;
+    document.title = (fam.title || 'Ургийн мод') + ' · Бүтэн дэлгэц';
+    document.getElementById('titleBadge').innerHTML = '<b>' + esc(fam.title || 'Ургийн мод') + '</b> · ' + bloodCnt + ' гишүүн + ' + spCnt + ' хань · ' + maxDepth + ' үе';
+  }
+
+  function clearHighlight() {
+    document.querySelectorAll('.couple.lit, .couple.target').forEach(function (el) { el.classList.remove('lit', 'target'); });
+    document.querySelectorAll('#edgesSvg path.lit').forEach(function (el) { el.classList.remove('lit'); });
+    document.getElementById('infoPill').classList.remove('on');
+  }
+
+  function selectPerson(id, fly) {
+    var p = byId[id];
+    var b = bloodNode(id);
+    if (!p || !b) return;
+    clearHighlight();
+    var chain = ancestorsOf(id);
+    chain.forEach(function (anc, i) {
+      var c = document.querySelector('.couple[data-cid="' + CSS.escape(anc.id) + '"]');
+      if (c) c.classList.add('lit');
+      if (i > 0) {
+        var prev = chain[i - 1];
+        var edge = document.querySelector('#edgesSvg path[data-from="' + CSS.escape(prev.id) + '"][data-to="' + CSS.escape(anc.id) + '"]');
+        if (edge) {
+          edge.classList.add('lit');
+          edge.parentNode.appendChild(edge); // bring lit golden line to front
+        }
+      }
+    });
+    var tc = document.querySelector('.couple[data-cid="' + CSS.escape(b.id) + '"]');
+    if (tc) tc.classList.add('target');
+
+    // Bottom floating info pill
+    var sps = (spouseOf[b.id] || []).filter(Boolean).map(function (s) { return shortName(s.name); }).join(', ');
+    var kCnt = (kidsOf[b.id] || []).length;
+    document.getElementById('infoCrumbs').textContent = chain.map(function (x) { return shortName(x.name); }).join(' › ');
+    document.getElementById('infoTitle').textContent = shortName(p.name) + (p.years ? ' · ' + p.years : '') + ' (' + chain.length + '-р үе)';
+    var meta = [];
+    if (sps && p.id === b.id) meta.push('♥ Хань: ' + sps);
+    if (p.id !== b.id) meta.push('♥ Хань: ' + shortName(b.name));
+    meta.push(kCnt ? (kCnt + ' хүүхэдтэй') : 'Үр хүүхэд бүртгэгдээгүй');
+    document.getElementById('infoMeta').textContent = meta.join('  ·  ');
+    document.getElementById('infoPill').classList.add('on');
+
+    if (fly && layoutMap[b.id]) {
+      var n = layoutMap[b.id];
+      var targetS = window.innerWidth < 600 ? 0.92 : 1.05;
+      focusWorldPoint(n.cx, n.y + n.h / 2, targetS, true);
+    }
+  }
+
+  // ===== SMOOTH PAN & PINCH-ZOOM (DESKTOP + MOBILE) =====
+  var isDrag = false, dragMoved = false, sx = 0, sy = 0, stx = 0, sty = 0;
+  vp.addEventListener('mousedown', function (e) {
+    if (e.button !== 0) return;
+    isDrag = true; dragMoved = false;
+    sx = e.clientX; sy = e.clientY; stx = tx; sty = ty;
+    vp.classList.add('grabbing');
+    world.classList.remove('anim');
+  });
+  window.addEventListener('mousemove', function (e) {
+    if (!isDrag) return;
+    var dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragMoved = true;
+    tx = stx + dx; ty = sty + dy;
+    applyTransform(false);
+  });
+  window.addEventListener('mouseup', function () { isDrag = false; vp.classList.remove('grabbing'); });
+
+  // Desktop mouse wheel zoom toward cursor
+  vp.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    world.classList.remove('anim');
+    var factor = e.deltaY < 0 ? 1.14 : 0.88;
+    var nextS = Math.max(MIN_S, Math.min(MAX_S, scale * factor));
+    var wx = (e.clientX - tx) / scale, wy = (e.clientY - ty) / scale;
+    scale = nextS;
+    tx = e.clientX - wx * scale;
+    ty = e.clientY - wy * scale;
+    applyTransform(false);
+  }, { passive: false });
+
+  // Mobile 1-finger pan + 2-finger pinch-to-zoom around pinch midpoint
+  var tMode = null, pDist0 = 0, pScale0 = 1, pMidX = 0, pMidY = 0, pWx = 0, pWy = 0;
+  function touchDist(t) { return Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY); }
+  vp.addEventListener('touchstart', function (e) {
+    if (e.target.closest('.hud-top, .hud-ctrl, .info-pill')) return;
+    world.classList.remove('anim');
+    if (e.touches.length === 1) {
+      tMode = 'pan'; dragMoved = false;
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY; stx = tx; sty = ty;
+    } else if (e.touches.length === 2) {
+      e.preventDefault();
+      tMode = 'pinch';
+      pDist0 = touchDist(e.touches) || 1;
+      pScale0 = scale;
+      pMidX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      pMidY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      pWx = (pMidX - tx) / scale;
+      pWy = (pMidY - ty) / scale;
+    }
+  }, { passive: false });
+  vp.addEventListener('touchmove', function (e) {
+    if (e.target.closest('.hud-top, .hud-ctrl, .info-pill')) return;
+    e.preventDefault();
+    if (tMode === 'pan' && e.touches.length === 1) {
+      var dx = e.touches[0].clientX - sx, dy = e.touches[0].clientY - sy;
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) dragMoved = true;
+      tx = stx + dx; ty = sty + dy;
+      applyTransform(false);
+    } else if (tMode === 'pinch' && e.touches.length === 2) {
+      var d = touchDist(e.touches);
+      var midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      var midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      scale = Math.max(MIN_S, Math.min(MAX_S, pScale0 * (d / pDist0)));
+      tx = midX - pWx * scale;
+      ty = midY - pWy * scale;
+      applyTransform(false);
+    }
+  }, { passive: false });
+  vp.addEventListener('touchend', function (e) {
+    if (e.touches.length === 0) tMode = null;
+    else if (e.touches.length === 1) {
+      tMode = 'pan';
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY; stx = tx; sty = ty;
+    }
+  });
+
+  // Node tap
+  document.getElementById('nodesLayer').addEventListener('click', function (e) {
+    if (dragMoved) return;
+    var btn = e.target.closest('.pnode[data-pid]');
+    if (btn) selectPerson(btn.getAttribute('data-pid'), false);
+  });
+
+  // Controls
+  function zoomCenter(factor) {
+    var cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+    var wx = (cx - tx) / scale, wy = (cy - ty) / scale;
+    scale = Math.max(MIN_S, Math.min(MAX_S, scale * factor));
+    tx = cx - wx * scale; ty = cy - wy * scale;
+    applyTransform(true);
+  }
+  document.getElementById('btnZin').addEventListener('click', function () { zoomCenter(1.3); });
+  document.getElementById('btnZout').addEventListener('click', function () { zoomCenter(0.76); });
+  document.getElementById('btnFit').addEventListener('click', function () { fitAll(true); });
+  document.getElementById('btnRoot').addEventListener('click', function () { focusRoot(true); });
+  document.getElementById('infoClose').addEventListener('click', clearHighlight);
+
+  // Search
+  var sInp = document.getElementById('searchInp'), sClr = document.getElementById('searchClr'), sDrop = document.getElementById('searchDrop');
+  function doSearch() {
+    var q = (sInp.value || '').trim().toLowerCase();
+    sClr.classList.toggle('on', q.length > 0);
+    if (!q) { sDrop.classList.remove('open'); sDrop.innerHTML = ''; return; }
+    var hits = (fam.people || []).filter(function (p) {
+      return (p.name || '').toLowerCase().indexOf(q) >= 0 || (p.years || '').toLowerCase().indexOf(q) >= 0;
+    }).slice(0, 18);
+    if (!hits.length) sDrop.innerHTML = '<div class="s-item"><small>Илэрц олдсонгүй</small></div>';
+    else sDrop.innerHTML = hits.map(function (p) {
+      var par = p.parent && byId[p.parent] ? shortName(byId[p.parent].name) + '-ийн хүүхэд' : (p.spouse && byId[p.spouse] ? shortName(byId[p.spouse].name) + '-ийн хань' : 'Үндсэн өвөг');
+      return '<button type="button" class="s-item" data-fly="' + esc(p.id) + '"><div><b>' + esc(shortName(p.name)) + '</b><small>' + esc(par) + '</small></div><span>' + esc(p.years || '') + '</span></button>';
+    }).join('');
+    sDrop.classList.add('open');
+  }
+  sInp.addEventListener('input', doSearch);
+  sInp.addEventListener('focus', doSearch);
+  sClr.addEventListener('click', function () { sInp.value = ''; doSearch(); sInp.focus(); });
+  sDrop.addEventListener('click', function (e) {
+    var item = e.target.closest('[data-fly]');
+    if (!item) return;
+    sDrop.classList.remove('open');
+    selectPerson(item.getAttribute('data-fly'), true);
+  });
+  document.addEventListener('click', function (e) { if (!e.target.closest('.search-box')) sDrop.classList.remove('open'); });
+
+  // Boot
+  fetch('families/' + SLUG + '.json', { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      fam = d;
+      (d.people || []).forEach(function (p) { byId[p.id] = p; });
+      (d.people || []).forEach(function (p) {
+        if (p.parent) (kidsOf[p.parent] = kidsOf[p.parent] || []).push(p);
+        if (p.spouse) {
+          (spouseOf[p.spouse] = spouseOf[p.spouse] || []).push(p);
+          (spouseOf[p.id] = spouseOf[p.id] || []).push(byId[p.spouse]);
+        }
+      });
+      buildLayout();
+      var deepP = Q.get('p');
+      if (deepP && byId[deepP]) {
+        focusRoot(false);
+        setTimeout(function () { selectPerson(deepP, true); }, 120);
+      } else {
+        focusRoot(false);
+      }
+    })
+    .catch(function (e) {
+      document.getElementById('titleBadge').textContent = 'Алдаа: өгөгдөл ачаалж чадсангүй';
+      console.error(e);
+    });
+})();
+<\/script>
+</body>
+</html>
