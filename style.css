@@ -268,3 +268,10 @@ body.um-vip-script #intro{background:radial-gradient(ellipse 80% 55% at 50% 38%,
 .intro-mscript.ms-r{right:clamp(10px,3vw,48px)}
 .intro-mscript-title{writing-mode:vertical-lr;font-family:'Noto Sans Mongolian',serif;font-size:clamp(26px,4.4vh,46px);color:#F6E2A6;margin:0 auto 10px;height:clamp(120px,22vh,220px);display:flex;justify-content:center}
 @media (max-width:520px){.intro-mscript{display:none}}
+
+/* introCrest (sharaid-ariunbold only): royal navy doors + golden winged-deer book-cover crest as center seal */
+body.um-crest-intro .med { visibility: hidden; }
+body.um-crest-intro #intro { background: radial-gradient(ellipse 80% 55% at 50% 38%, #16305c 0%, #0c1c3a 55%, #060e20 100%); }
+.intro-crest { position: absolute; left: 50%; top: 47%; width: 64%; z-index: 6; pointer-events: none; transform: translate(-50%,-50%);
+  filter: drop-shadow(0 0 10px rgba(246,206,110,.35)); will-change: transform, opacity, filter; }
+.intro-crest img { width: 100%; height: auto; display: block; }

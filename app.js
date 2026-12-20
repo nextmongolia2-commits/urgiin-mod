@@ -97,10 +97,15 @@
       '<circle cx="170" cy="312" r="7.5" fill="none" stroke="url(#g' + id + ')" stroke-width=".6"/>' +
       '</svg>';
   }
+  var CREST_NAVY = false;
   function buildDoors() {
     ['L', 'R'].forEach(function (s) {
+      var art = doorSVG(s);
+      if (CREST_NAVY) art = art
+        .replace(/#3a2213/g, '#0b1a36').replace(/#5b3820/g, '#1d3a6b').replace(/#46291a/g, '#122750')
+        .replace(/#1d0f06/g, '#050d1f').replace(/#2b180c/g, '#0a1833');
       var d = $('#door' + s + ' .door-in');
-      d.innerHTML = doorSVG(s) + '<div class="med">' + medallionSVG().replace(/id="(mG|gG)"/g, 'id="$1' + s + '"').replace(/url\(#(mG|gG)\)/g, 'url(#$1' + s + ')') + '</div>';
+      d.innerHTML = art + '<div class="med">' + medallionSVG().replace(/id="(mG|gG)"/g, 'id="$1' + s + '"').replace(/url\(#(mG|gG)\)/g, 'url(#$1' + s + ')') + '</div>';
     });
   }
 
@@ -118,6 +123,14 @@
     if (t == null) {
       stage.style.transform = 'scale(' + z.toFixed(4) + ')';
       return;
+    }
+    var crestEl = document.getElementById('introCrest');
+    if (crestEl) {
+      var crot = eio(seg(t, 0, 1500)) * 360;
+      var cpop = Math.sin(Math.PI * seg(t, 0, 1500)) * 0.06;
+      crestEl.style.transform = 'translate(-50%,-50%) rotate(' + crot.toFixed(2) + 'deg) scale(' + (1 + cpop).toFixed(3) + ')';
+      crestEl.style.filter = 'drop-shadow(0 0 ' + (10 + 26 * Math.sin(Math.PI * seg(t, 0, 1700))).toFixed(1) + 'px rgba(246,206,110,' + (0.35 + 0.5 * Math.sin(Math.PI * seg(t, 0, 1700))).toFixed(2) + '))';
+      crestEl.style.opacity = (1 - seg(t, 1500, 2100)).toFixed(3);
     }
     var rot = eio(seg(t, 0, 750)) * 180;
     var pop = Math.sin(Math.PI * seg(t, 0, 750)) * 0.08;
@@ -193,6 +206,15 @@
     var it = $('#introTitle'), is = $('#introSub');
     if (it) it.textContent = fam.introTitle || fam.title;
     if (is) is.textContent = fam.introSubtitle || '';
+    var crestSrc = (base && base.introCrest) || fam.introCrest;
+    if (crestSrc && intro && !document.getElementById('introCrest')) {
+      CREST_NAVY = true; buildDoors();
+      document.body.classList.add('um-crest-intro');
+      var ce = document.createElement('div');
+      ce.id = 'introCrest'; ce.className = 'intro-crest'; ce.setAttribute('aria-hidden', 'true');
+      var ci = document.createElement('img'); ci.src = crestSrc; ci.alt = ''; ce.appendChild(ci);
+      ($('#frame') || intro).appendChild(ce);
+    }
     if (fam.introScript && intro && !document.getElementById('introScriptL')) {
       document.body.classList.add('um-vip-script');
       ['L', 'R'].forEach(function (sd) {
