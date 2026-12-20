@@ -193,6 +193,20 @@
     var it = $('#introTitle'), is = $('#introSub');
     if (it) it.textContent = fam.introTitle || fam.title;
     if (is) is.textContent = fam.introSubtitle || '';
+    if (fam.introScript && intro && !document.getElementById('introScriptL')) {
+      document.body.classList.add('um-vip-script');
+      ['L', 'R'].forEach(function (sd) {
+        var el = document.createElement('div');
+        el.id = 'introScript' + sd; el.className = 'intro-mscript ' + (sd === 'L' ? 'ms-l' : 'ms-r');
+        el.setAttribute('aria-hidden', 'true'); el.textContent = fam.introScript;
+        intro.appendChild(el);
+      });
+      if (fam.introScriptTitle) {
+        var tt = document.createElement('div');
+        tt.className = 'intro-mscript-title'; tt.setAttribute('aria-hidden', 'true'); tt.textContent = fam.introScriptTitle;
+        var itx = $('#introText'); if (itx) itx.insertBefore(tt, itx.firstChild);
+      }
+    }
     $('#kicker').textContent = fam.kicker || '';
     $('#title').textContent = fam.title || 'Ургийн мод';
     var art = $('#art'); art.src = 'art/' + (fam.ancestorArt === 'elder' ? 'elder' : 'horseman') + '.png'; art.className = 'ancestor-art ' + (fam.ancestorArt === 'elder' ? 'elder' : 'horseman');

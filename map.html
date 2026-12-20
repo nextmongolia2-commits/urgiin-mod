@@ -230,6 +230,14 @@ body.narrow .couple.root-c .rtag { font-size: 11px; }
 body.narrow .couple .c-nm, body.narrow .couple .c-sp { font-size: 12px; }
 body.narrow .couple .c-yr { font-size: 10.5px; }
 </style>
+<style>
+/* sharaid-ariunbold: wider cards, names wrap instead of truncating */
+body.um-wide-cards .c-nm, body.um-wide-cards .c-sp, body.um-wide-cards .c-line { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.15; }
+body.um-wide-cards .c-line { flex-wrap: wrap; }
+body.um-wide-cards.narrow .couple.root-c .c-nm { font-size: 25px; letter-spacing: 0; }
+body.um-wide-cards.narrow .couple.root-c .c-photo { width: 50px; height: 50px; }
+body.um-wide-cards.narrow .couple.root-c { gap: 8px; }
+</style>
 </head>
 <body>
 <div id="viewport">
@@ -269,6 +277,7 @@ body.narrow .couple .c-yr { font-size: 10.5px; }
   'use strict';
   var Q = new URLSearchParams(location.search);
   var SLUG = (Q.get('f') || 'chinggis').replace(/[^a-z0-9_-]/gi, '') || 'chinggis';
+  if (SLUG === 'sharaid-ariunbold') document.body.classList.add('um-wide-cards');
   document.getElementById('backBtn').href = './?f=' + encodeURIComponent(SLUG) + '&open=1';
   if (SLUG === 'demo-tom' || SLUG === 'gurvan-zagal') { var _si = document.getElementById('searchInp'); if (_si) _si.placeholder = 'Нэр, оноор хайх… (ж.нь: Дамдин)'; }
 
@@ -283,7 +292,7 @@ body.narrow .couple .c-yr { font-size: 10.5px; }
   function esc(s) { return String(s || '').replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
   function shortName(s) { return String(s || '').split('\\')[0].trim(); }
   function spouseNames(p) {
-    return (p.spouse || '').split(',').map(function (x) { return shortName(x); }).filter(Boolean).join(', ');
+    return (p.spouse || '').split(',').map(function (x) { x = x.trim(); return shortName(byId[x] ? byId[x].name : x); }).filter(Boolean).join(', ');
   }
   function spouseYears(p) {
     return (p.spouse_years || '').split(/[\\,]/).map(function (x) { return x.trim(); }).filter(Boolean).join(', ');
@@ -345,7 +354,8 @@ body.narrow .couple .c-yr { font-size: 10.5px; }
 
   // ===== LEFT -> RIGHT BRACKET LAYOUT (generations = columns, people flow top -> bottom) =====
   var NARROW = window.innerWidth < 700;
-    var CARD_W = NARROW ? 196 : 350, COL_PITCH = NARROW ? 236 : 490, COL_X0 = NARROW ? 16 : 50, ROW_PITCH = 108, PAD_T = 170, CARD_H1 = 80, CARD_H2 = 150, ROOT_H = 124;
+    var WIDE = SLUG === 'sharaid-ariunbold';
+    var CARD_W = NARROW ? (WIDE ? 250 : 196) : (WIDE ? 440 : 350), COL_PITCH = NARROW ? (WIDE ? 300 : 236) : (WIDE ? 580 : 490), COL_X0 = NARROW ? 16 : 50, ROW_PITCH = 108, PAD_T = 170, CARD_H1 = WIDE ? 104 : 80, CARD_H2 = WIDE ? 176 : 150, ROOT_H = WIDE ? 140 : 124;
     if (NARROW) document.body.classList.add('narrow');
 
   function buildLayout() {
@@ -374,10 +384,22 @@ body.narrow .couple .c-yr { font-size: 10.5px; }
       ks.forEach(function (k) { walk(k.id, depth + 1); });
     }
     walk(root.id, 1);
+    var sideIds = {}, sideLabels = [];
+    (fam.sideRoots || []).forEach(function (sr) {
+      if (!byId[sr.id] || layoutMap[sr.id]) return;
+      walk(sr.id, 1);
+      (function mark(id) { sideIds[id] = sr.id; (layoutMap[id].kids || []).forEach(mark); })(sr.id);
+      sideLabels.push(sr);
+    });
+    var sideTop = {};
     for (var g = 1; g <= maxDepth; g++) {
       var cursor = PAD_T;
-      (genRows[g] || []).forEach(function (id, i) {
+      var rows = (genRows[g] || []).filter(function (id) { return !sideIds[id]; }).concat((genRows[g] || []).filter(function (id) { return !!sideIds[id]; }));
+      var seenSide = false, placedMain = false;
+      rows.forEach(function (id, i) {
         var n = layoutMap[id];
+        if (sideIds[id] && !seenSide) { seenSide = true; if (placedMain) cursor += 150; sideTop[g] = cursor; }
+        if (!sideIds[id]) placedMain = true;
         if (i > 0) cursor += GAP;
         n.y = cursor; n.cy = cursor + n.h / 2;
         cursor += n.h;
@@ -422,7 +444,7 @@ body.narrow .couple .c-yr { font-size: 10.5px; }
       var sps = spouseNames(p), syr = spouseYears(p);
       var spPhoto = ((spouseOf[p.id] || []).filter(function (x) { return x && x.photo && x.spouse === p.id; })[0] || {}).photo || '';
       var h = '<div class="couple' + (isRoot ? ' root-c' : '') + (isCust ? ' cust' : '') + (n.kids.length && !isRoot ? ' hask' : '') + '" data-cid="' + esc(p.id) + '" style="left:' + n.x + 'px;top:' + n.y.toFixed(1) + 'px;width:' + n.w + 'px;height:' + n.h + 'px;">';
-      if (isRoot) h += '<span class="rtag">1-Р ҮЕ · ҮНДСЭН ӨВӨГ</span>';
+      if (isRoot && !sideIds[p.id]) h += '<span class="rtag">1-Р ҮЕ · ҮНДСЭН ӨВӨГ</span>';
       if (p.photo) h += '<img class="c-photo" src="' + esc(p.photo) + '" alt="" loading="lazy">';
       h += '<div class="c-body"><div class="c-line"><span class="' + (fem ? 'df' : 'dm') + '">' + (fem ? '●' : '■') + '</span><span class="c-nm">' + (isCust ? '★ ' : '') + esc(shortName(p.name)) + '</span>' + (p.years ? '<span class="c-yr">· ' + esc(p.years) + '</span>' : '') + '</div>';
       if (sps) h += '<div class="c-line c-sp"><span class="heart">♥</span>' + (spPhoto ? '<img class="c-photo sp" src="' + esc(spPhoto) + '" alt="" loading="lazy">' : '') + '<span>' + esc(sps) + '</span>' + (syr ? '<span class="c-yr">· ' + esc(syr) + '</span>' : '') + '</div>';
@@ -430,6 +452,11 @@ body.narrow .couple .c-yr { font-size: 10.5px; }
       if (n.kids.length) h += '<span class="kbadge">' + n.kids.length + '</span>';
       h += '</div>';
       nodesHtml.push(h);
+    });
+    sideLabels.forEach(function (sr) {
+      var t = sideTop[1];
+      if (t == null) return;
+      nodesHtml.push('<div class="um-map-side-label" style="position:absolute;left:' + COL_X0 + 'px;top:' + (t - 80).toFixed(1) + 'px;padding:8px 26px;border-radius:999px;border:1.5px solid #D8B668;color:#F6E2A6;font-weight:700;letter-spacing:2px;background:rgba(12,26,49,.85);white-space:nowrap">' + esc(sr.label || '') + '</div>');
     });
     document.getElementById('nodesLayer').innerHTML = nodesHtml.join('');
     document.getElementById('genHeaders').innerHTML = stickyHtml.join('');

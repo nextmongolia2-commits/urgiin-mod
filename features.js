@@ -2,6 +2,7 @@
   'use strict';
   var Q = new URLSearchParams(location.search);
   var SLUG = (Q.get('f') || 'chinggis').replace(/[^a-z0-9_-]/gi, '') || 'chinggis';
+  if (SLUG === 'sharaid-ariunbold') document.body.classList.add('um-wide-cards');
   var fam = null, byId = {}, kidsOf = {}, spouseOf = {};
   var dirGen = 'all', dirBranch = 'all', dirQuery = '';
   var zoom = 1.0;
@@ -153,7 +154,14 @@
     // Walk up if root has ancestors in chinggis.json
     while (root && root.parent && byId[root.parent]) root = byId[root.parent];
     if (!root) return;
-    stage.innerHTML = '<ul class="um-ft">' + buildTreeLi(root, 1) + '</ul>';
+    var html = '<ul class="um-ft">' + buildTreeLi(root, 1) + '</ul>';
+    // Optional extra roots (e.g. maternal side) rendered as separate labelled trees below
+    (fam.sideRoots || []).forEach(function (sr) {
+      var r2 = byId[sr.id];
+      if (!r2) return;
+      html += '<div class="um-side-root"><div class="um-side-label">' + esc(sr.label || '') + '</div><ul class="um-ft um-ft-side">' + buildTreeLi(r2, 1) + '</ul></div>';
+    });
+    stage.innerHTML = html;
     setTimeout(fitTree, 80);
   }
 

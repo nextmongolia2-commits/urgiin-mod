@@ -416,3 +416,10 @@ body.um-dir-mode #umDirPage { display: block; }
 
 /* Root couple: long ancestor names must stay inside the gold card */
 .um-couple.root-c .um-pnode { max-width: none; }
+
+/* Side roots (maternal side) */
+.um-side-root { margin-top: 56px; padding-top: 28px; border-top: 1px dashed rgba(217,173,96,.45); display: flex; flex-direction: column; align-items: center; }
+.um-side-label { margin-bottom: 22px; padding: 8px 26px; border-radius: 999px; border: 1.5px solid #D8B668; color: #F6E2A6; font-weight: 700; letter-spacing: 2px; background: rgba(12,26,49,.8); }
+/* sharaid-ariunbold: roomier node cards, names wrap instead of overflowing */
+body.um-wide-cards .um-pnode { max-width: 230px; min-width: 120px; }
+body.um-wide-cards .um-p-nm { white-space: normal; flex-wrap: wrap; justify-content: center; line-height: 1.15; }

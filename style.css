@@ -259,3 +259,12 @@ body:not(.intro-on) .sheet{opacity:1;transform:none}
 @media (min-width:760px){.kicker{font-size:11.5px;letter-spacing:.32em}.sh{letter-spacing:.26em}}
 .legend-orn img{width:76%;height:76%}
 .exporting .legend-text p:first-child::first-letter{float:none;font-size:inherit;margin:0;line-height:inherit;color:inherit}
+
+/* VIP Үндэсний бичиг intro (family-specific via introScript) */
+@font-face{font-family:'Noto Sans Mongolian';src:url(fonts/NotoSansMongolian-Regular.ttf) format('truetype');font-display:swap}
+body.um-vip-script #intro{background:radial-gradient(ellipse 80% 55% at 50% 38%,#1A3054 0%,#101E36 55%,#070E1C 100%)}
+.intro-mscript{position:absolute;top:50%;transform:translateY(-50%);writing-mode:vertical-lr;font-family:'Noto Sans Mongolian',serif;font-size:clamp(20px,3.2vh,34px);color:#E8C97A;letter-spacing:.04em;opacity:.9;pointer-events:none;text-shadow:0 2px 10px rgba(0,0,0,.6);max-height:80vh}
+.intro-mscript.ms-l{left:clamp(10px,3vw,48px)}
+.intro-mscript.ms-r{right:clamp(10px,3vw,48px)}
+.intro-mscript-title{writing-mode:vertical-lr;font-family:'Noto Sans Mongolian',serif;font-size:clamp(26px,4.4vh,46px);color:#F6E2A6;margin:0 auto 10px;height:clamp(120px,22vh,220px);display:flex;justify-content:center}
+@media (max-width:520px){.intro-mscript{display:none}}
