@@ -1,0 +1,162 @@
+/* ===== Ургийн мод v2 — Шинэ боломжуудын загвар (Search, Lineage Path, Relationship Finder, Stats) ===== */
+.um-toolbar {
+  position: sticky; top: 10px; z-index: 40;
+  max-width: 980px; margin: 0 auto 20px; padding: 10px 14px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  background: rgba(24, 15, 9, 0.92); backdrop-filter: blur(12px);
+  border: 1px solid rgba(217, 173, 96, 0.42); border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+.um-search-wrap { position: relative; flex: 1 1 240px; min-width: 200px; }
+.um-search {
+  width: 100%; padding: 10px 36px 10px 36px; border-radius: 10px;
+  background: rgba(255, 248, 232, 0.08); border: 1px solid rgba(217, 173, 96, 0.35);
+  color: #FAF0DC; font-family: inherit; font-size: 14.5px; outline: none;
+  transition: border-color .2s, background .2s;
+}
+.um-search::placeholder { color: rgba(235, 214, 175, 0.58); }
+.um-search:focus { border-color: #E7BE6A; background: rgba(255, 248, 232, 0.13); }
+.um-search-ico {
+  position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+  color: #D9AD60; font-size: 15px; pointer-events: none;
+}
+.um-search-clear {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  background: none; border: 0; color: #D9AD60; font-size: 18px; cursor: pointer;
+  padding: 2px 6px; display: none;
+}
+.um-search-clear.on { display: block; }
+.um-results {
+  position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 60;
+  max-height: 320px; overflow-y: auto; border-radius: 12px;
+  background: #1D120B; border: 1px solid rgba(217, 173, 96, 0.55);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65); display: none;
+}
+.um-results.open { display: block; }
+.um-res-item {
+  width: 100%; text-align: left; background: transparent; border: 0;
+  border-bottom: 1px solid rgba(217, 173, 96, 0.14); padding: 10px 14px;
+  color: #FAF0DC; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  font-family: inherit;
+}
+.um-res-item:last-child { border-bottom: 0; }
+.um-res-item:hover { background: rgba(217, 173, 96, 0.14); }
+.um-res-nm { font-weight: 700; font-size: 14.5px; color: #FFF5DE; }
+.um-res-sub { font-size: 12.5px; color: #CBB286; margin-top: 2px; }
+.um-res-yr { font-size: 12.5px; color: #E7BE6A; white-space: nowrap; }
+
+.um-tbtn {
+  padding: 9px 14px; border-radius: 10px; font-family: inherit; font-size: 13.5px; font-weight: 600;
+  background: rgba(217, 173, 96, 0.13); border: 1px solid rgba(217, 173, 96, 0.42);
+  color: #F6DFB0; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+  transition: background .2s, transform .15s; white-space: nowrap;
+}
+.um-tbtn:hover { background: rgba(217, 173, 96, 0.25); transform: translateY(-1px); }
+
+/* Golden Lineage Path Breadcrumb Bar */
+.um-lineage-bar {
+  max-width: 980px; margin: -10px auto 18px; padding: 10px 14px;
+  background: linear-gradient(90deg, rgba(64, 42, 16, 0.92), rgba(38, 24, 11, 0.92));
+  border: 1px solid rgba(235, 193, 102, 0.65); border-radius: 12px;
+  display: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+}
+.um-lineage-bar.on { display: flex; }
+.um-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13.5px; }
+.um-crumb {
+  background: rgba(235, 193, 102, 0.15); border: 1px solid rgba(235, 193, 102, 0.4);
+  color: #FFF4D8; border-radius: 999px; padding: 4px 11px; cursor: pointer; font-family: inherit; font-size: 13px;
+}
+.um-crumb:hover { background: rgba(235, 193, 102, 0.3); }
+.um-crumb.cur { background: linear-gradient(180deg, #F0CA74, #C8973E); color: #1C1108; font-weight: 700; border-color: #FFF0C2; }
+.um-crumb-sep { color: #D9AD60; opacity: 0.7; }
+.um-lineage-acts { display: flex; align-items: center; gap: 8px; }
+
+/* Card Golden Path Highlight */
+.card.um-lit {
+  border-color: #F4CE74 !important;
+  box-shadow: 0 0 0 2px rgba(244, 206, 116, 0.55), 0 0 22px rgba(244, 206, 116, 0.38) !important;
+}
+.card.um-target {
+  border-color: #FFF1BD !important;
+  box-shadow: 0 0 0 3px #F4CE74, 0 0 30px rgba(244, 206, 116, 0.65) !important;
+  transform: scale(1.03);
+}
+
+/* Modals (Stats & Relationship Finder) */
+.um-modal {
+  position: fixed; inset: 0; z-index: 120; display: flex; align-items: center; justify-content: center; padding: 16px;
+}
+.um-modal[hidden] { display: none; }
+.um-modal .um-scrim { position: absolute; inset: 0; background: rgba(8, 5, 3, 0.76); backdrop-filter: blur(5px); }
+.um-modal .um-panel {
+  position: relative; z-index: 2; width: 100%; max-width: 680px; max-height: 88vh; overflow-y: auto;
+  background: linear-gradient(180deg, #24160D 0%, #190F08 100%);
+  border: 1.5px solid rgba(217, 173, 96, 0.55); border-radius: 18px; padding: 24px 22px;
+  color: #FAF0DC; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+}
+.um-panel h3 { font-size: 23px; color: #F5D68E; margin-bottom: 6px; padding-right: 36px; }
+.um-panel .um-sub { font-size: 13.5px; color: #CBB286; margin-bottom: 18px; }
+.um-close {
+  position: absolute; top: 14px; right: 16px; width: 34px; height: 34px; border-radius: 50%;
+  background: rgba(217, 173, 96, 0.14); border: 1px solid rgba(217, 173, 96, 0.35);
+  color: #F5D68E; font-size: 22px; line-height: 1; cursor: pointer;
+}
+
+/* Stats Grid & Bar Chart */
+.um-kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
+.um-kpi {
+  background: rgba(255, 248, 232, 0.05); border: 1px solid rgba(217, 173, 96, 0.28);
+  border-radius: 12px; padding: 12px 10px; text-align: center;
+}
+.um-kpi b { display: block; font-size: 22px; color: #F5D68E; line-height: 1.15; }
+.um-kpi span { font-size: 12px; color: #CBB286; }
+.um-sec-h { font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px; color: #D9AD60; margin: 16px 0 10px; font-weight: 700; }
+.um-bars { display: flex; flex-direction: column; gap: 7px; }
+.um-bar-row { display: grid; grid-template-columns: 62px 1fr 44px; align-items: center; gap: 10px; font-size: 13px; }
+.um-bar-track { height: 14px; background: rgba(255,248,232,0.08); border-radius: 999px; overflow: hidden; }
+.um-bar-fill { height: 100%; background: linear-gradient(90deg, #B88435, #F4CE74); border-radius: 999px; }
+.um-ratio { display: flex; height: 14px; border-radius: 999px; overflow: hidden; margin: 6px 0 6px; }
+.um-ratio-m { background: #5CA4E6; }
+.um-ratio-f { background: #E3848D; }
+.um-ratio-lbl { display: flex; justify-content: space-between; font-size: 13px; color: #E8D7B8; }
+.um-top-list { display: flex; flex-direction: column; gap: 6px; }
+.um-top-item {
+  display: flex; justify-content: space-between; align-items: center; padding: 8px 12px;
+  background: rgba(255,248,232,0.04); border: 1px solid rgba(217,173,96,0.2); border-radius: 9px;
+  font-size: 13.5px; cursor: pointer;
+}
+.um-top-item:hover { background: rgba(217,173,96,0.14); }
+.um-top-item b { color: #F5D68E; }
+
+/* Relationship Finder */
+.um-rel-inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.um-rel-box label { display: block; font-size: 12.5px; color: #D9AD60; margin-bottom: 5px; font-weight: 600; }
+.um-rel-box select {
+  width: 100%; padding: 10px 12px; border-radius: 10px; font-family: inherit; font-size: 14px;
+  background: #140C07; border: 1px solid rgba(217,173,96,0.45); color: #FAF0DC;
+}
+.um-rel-out {
+  background: rgba(255,248,232,0.05); border: 1px solid rgba(217,173,96,0.38);
+  border-radius: 14px; padding: 16px; margin-top: 10px;
+}
+.um-rel-badge {
+  display: inline-block; padding: 5px 14px; border-radius: 999px; font-size: 14px; font-weight: 700;
+  background: linear-gradient(180deg, #F0CA74, #C8973E); color: #1A1008; margin-bottom: 10px;
+}
+.um-rel-desc { font-size: 14.5px; line-height: 1.5; color: #FAF0DC; margin-bottom: 12px; }
+.um-rel-paths { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.um-rel-col {
+  background: rgba(0,0,0,0.22); border: 1px solid rgba(217,173,96,0.22); border-radius: 10px; padding: 10px 12px;
+}
+.um-rel-col h5 { font-size: 12px; color: #D9AD60; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 1px; }
+.um-rel-step { font-size: 13px; padding: 3px 0; color: #F5E8CE; }
+.um-rel-step.lca { color: #F5D68E; font-weight: 700; }
+
+.exporting .um-toolbar, .exporting .um-lineage-bar { display: none !important; }
+@media (max-width: 640px) {
+  .um-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .um-rel-inputs, .um-rel-paths { grid-template-columns: 1fr; }
+  .um-toolbar { padding: 8px 10px; gap: 8px; }
+  .um-tbtn { padding: 8px 11px; font-size: 13px; }
+}
