@@ -245,6 +245,7 @@ body.narrow .heart, body.narrow .dm, body.narrow .df { font-size: 14px; }
   var Q = new URLSearchParams(location.search);
   var SLUG = (Q.get('f') || 'chinggis').replace(/[^a-z0-9_-]/gi, '') || 'chinggis';
   document.getElementById('backBtn').href = './?f=' + encodeURIComponent(SLUG) + '&open=1';
+  if (SLUG === 'demo-tom') { var _si = document.getElementById('searchInp'); if (_si) _si.placeholder = 'Нэр, оноор хайх… (ж.нь: Дамдин)'; }
 
   var fam = null, byId = {}, kidsOf = {}, spouseOf = {}, layoutMap = {}, genRows = {};
   var worldW = 3000, worldH = 3000, rootId = null, maxDepth = 1;

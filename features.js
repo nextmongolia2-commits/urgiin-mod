@@ -41,6 +41,7 @@
     var last = lo.slice(-1), last2 = lo.slice(-2);
     if (/[й]$/.test(last)) return n + 'н';
     if (/(аа|ээ|оо|өө|уу|үү|ий|ай|эй|ой|үй)$/.test(last2)) return n + 'гийн';
+    if (SLUG === 'demo-tom' && /н$/.test(last)) return n + ((/[аоуяё]/.test(lo) && !/[эөүе]/.test(lo)) ? 'ы' : 'ий');
     if (/[иьжчшгк]$/.test(last)) return n + 'ийн';
     if (/[аоуяё]/.test(lo) && !/[эөүе]/.test(lo)) return n + 'ын';
     return n + 'ийн';
@@ -398,7 +399,7 @@
     tb.innerHTML =
       '<div class="um-search-wrap">' +
         '<span class="um-search-ico">🔍</span>' +
-        '<input id="umSearch" class="um-search" type="search" placeholder="Нэр эсвэл төрсөн оноор хайх… (ж.нь: Батпүрэв)">' +
+        '<input id="umSearch" class="um-search" type="search" placeholder="Нэр эсвэл төрсөн оноор хайх… (ж.нь: ' + (SLUG === 'demo-tom' ? 'Дамдин' : 'Батпүрэв') + ')">' +
         '<button id="umSearchClear" class="um-search-clear" type="button" aria-label="Цэвэрлэх">×</button>' +
         '<div id="umResults" class="um-results"></div>' +
       '</div>' +
