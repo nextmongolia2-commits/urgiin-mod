@@ -215,6 +215,20 @@ body.narrow .heart, body.narrow .dm, body.narrow .df { font-size: 14px; }
 body.narrow .c-photo { width: 44px; height: 44px; }
 body.narrow .couple:has(> .c-photo) { gap: 8px; }
 body.narrow .c-photo.sp { width: 24px; height: 24px; }
+
+/* Full-screen map: show complete names (wrap instead of cutting off) */
+.couple .c-line { white-space: normal; flex-wrap: wrap; row-gap: 0; }
+.couple .c-nm, .couple .c-sp { overflow: visible; white-space: normal; text-overflow: clip; line-height: 1.12; overflow-wrap: normal; word-break: normal; }
+.couple .c-line.c-sp > span { min-width: 0; }
+.couple.root-c .c-line { justify-content: center; }
+.couple.root-c .c-nm { font-size: 23px; letter-spacing: 0.5px; line-height: 1.05; }
+.couple.root-c .c-sp, .couple.root-c .c-sp .c-yr { font-size: 20px; }
+.couple.root-c .rtag { font-size: 14px; }
+body.narrow .couple.root-c .c-nm { font-size: 22px; letter-spacing: 0; }
+body.narrow .couple.root-c .c-sp { font-size: 16px; }
+body.narrow .couple.root-c .rtag { font-size: 11px; }
+body.narrow .couple .c-nm, body.narrow .couple .c-sp { font-size: 12px; }
+body.narrow .couple .c-yr { font-size: 10.5px; }
 </style>
 </head>
 <body>

@@ -413,3 +413,6 @@ body.um-dir-mode #umDirPage { display: block; }
 .bio-actions{display:flex}
 .bar-main .btn.big { white-space: nowrap; }
 @media (max-width: 520px) { .bar-main { gap: 8px; } .bar-main .btn.big { font-size: 15px; padding-left: 8px; padding-right: 8px; min-height: 52px; } #addBtn { flex: 1.25; } }
+
+/* Root couple: long ancestor names must stay inside the gold card */
+.um-couple.root-c .um-pnode { max-width: none; }
