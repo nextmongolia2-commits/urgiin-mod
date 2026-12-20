@@ -389,3 +389,27 @@ body.um-dir-mode #umDirPage { display: block; }
   transition: transform .15s, box-shadow .15s;
 }
 .um-map-cta:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(240, 202, 116, 0.48); }
+
+/* ===== Хүн / зураг нэмэх (2026-12-20) ===== */
+.um-av { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; border: 2px solid #E7BE6A; box-shadow: 0 2px 8px rgba(0,0,0,.45); margin-bottom: 3px; background: #0d1a2e; flex: 0 0 auto; }
+.um-pnode.sp .um-av { border-color: rgba(235,165,180,.75); }
+.um-couple.root-c .um-av { width: 58px; height: 58px; border-color: #6b4a12; }
+.um-av.sm { width: 26px; height: 26px; border-width: 1.5px; margin: 0; }
+.um-av.md { width: 40px; height: 40px; margin: 0; }
+.um-kid-chip { display: inline-flex; align-items: center; gap: 6px; }
+.um-hh-parent, .um-hh-spouse { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.um-hh-spouse { margin-top: 4px; }
+.um-res-item { align-items: center; gap: 10px; }
+.um-res-item .um-av { margin-right: 2px; }
+.um-add-cta { background: linear-gradient(180deg, #f6dc9c, #d5a651 60%, #b88a3c) !important; color: #2b170a !important; border-color: #f1d595 !important; font-weight: 800 !important; }
+.um-bk-cta { border-color: rgba(231,190,106,.7) !important; }
+#bioPhotoFile { display: none; }
+.bk-help { font-size: 14.5px; line-height: 1.55; color: #e6d6b6; margin: 10px 0 14px; }
+.bk-actions { flex-direction: column; }
+.bk-actions .btn { width: 100%; }
+.bk-reset { margin-top: 14px; width: 100%; }
+#backupBtn { font-size: 16px; }
+@media (max-width: 520px) { .um-av { width: 40px; height: 40px; } #backupBtn { font-size: 15px; padding-left: 10px; padding-right: 10px; } }
+.bio-actions{display:flex}
+.bar-main .btn.big { white-space: nowrap; }
+@media (max-width: 520px) { .bar-main { gap: 8px; } .bar-main .btn.big { font-size: 15px; padding-left: 8px; padding-right: 8px; min-height: 52px; } #addBtn { flex: 1.25; } }

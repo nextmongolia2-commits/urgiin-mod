@@ -16,7 +16,18 @@
   function spouses(id) { var me = byId(id); return fam.people.filter(function (p) { return p.spouse === id || (me && me.spouse === p.id); }); }
   function initials(n) { return esc((n || '?').trim().charAt(0).toUpperCase()); }
   function avatar(p, cls) { return '<span class="avatar ' + (cls || '') + '">' + (p.photo ? '<img src="' + esc(p.photo) + '" alt="" loading="lazy">' : '<i>' + initials(p.name) + '</i>') + '</span>'; }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(fam)); } catch (e) { toast('Хадгалах зай дүүрсэн байна. Зарим зургийг жижиг болгоно уу.'); } }
+  var saveChain = Promise.resolve();
+  function save() {
+    fam.umSavedAt = Date.now();
+    saveChain = saveChain.then(function () { return window.UMStore.save(SLUG, fam); }).then(function (ok) {
+      if (!ok) toast('Хадгалж чадсангүй. 💾 Хуулбар хадгалах дарж файлаа хадгална уу.');
+    });
+    return saveChain;
+  }
+  function changed(msg) { render(); document.dispatchEvent(new CustomEvent('um-data-changed', { detail: { fam: fam } })); if (msg) toast(msg); }
+  function bloodOf(id) { var p = byId(id); if (p && !p.parent && p.spouse && byId(p.spouse)) return p.spouse; return id; }
+  function isFemale(p) { return p.gender === 'f' || (!p.gender && (p.bio || '').toLowerCase().indexOf('эмэгтэй') >= 0); }
+  function isMale(p) { return p.gender === 'm' || (!p.gender && (p.bio || '').toLowerCase().indexOf('эрэгтэй') >= 0); }
   function newId() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
 
   /* ---------- SVG чимэглэл ---------- */
@@ -253,17 +264,20 @@
   $('#bioRels').addEventListener('click', function (e) { var b = e.target.closest('[data-go]'); if (b) showBio(b.dataset.go); });
 
   /* ---------- засах ---------- */
-  var formId = null, formPhoto = '';
+  var formId = null, formPhoto = '', formGenderTouched = false;
+  $('#fGender') && $('#fGender').addEventListener('change', function () { formGenderTouched = true; });
   function fillLinks(sel) {
     var s = $('#fLink');
     s.innerHTML = fam.people.filter(function (p) { return p.id !== formId; }).map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + (p.years ? ' (' + esc(p.years) + ')' : '') + '</option>'; }).join('');
     if (sel) s.value = sel;
   }
   function setAv() { $('#fAv').innerHTML = formPhoto ? '<img src="' + esc(formPhoto) + '" alt="">' : '<i>' + initials($('#fName').value || '?') + '</i>'; $('#fPhotoDel').hidden = !formPhoto; }
-  function openForm(id, rel, linkId) {
+  function openForm(id, rel, linkId, focusPhoto) {
     formId = id || null; var p = id ? byId(id) : null;
     $('#formTitle').textContent = p ? 'Засах: ' + p.name : 'Шинэ хүн нэмэх';
     $('#fName').value = p ? p.name : ''; $('#fYears').value = p ? p.years || '' : ''; $('#fRole').value = p ? p.role || '' : ''; $('#fBio').value = p ? p.bio || '' : '';
+    $('#fGender').value = p ? (p.gender || (isFemale(p) ? 'f' : isMale(p) ? 'm' : '')) : '';
+    formGenderTouched = false;
     formPhoto = p ? p.photo || '' : '';
     if (p) { rel = p.spouse ? 'spouse' : 'child'; linkId = p.spouse || p.parent || ''; }
     $('#fRel').value = rel || 'child';
@@ -271,22 +285,20 @@
     fillLinks(linkId || (curId || fam.root));
     var noLink = p && !p.parent && !p.spouse;
     $('#fLink').closest('label').hidden = !!noLink; $('#fRel').closest('label').hidden = !!noLink;
-    $('#fDel').hidden = !p || p.id === fam.root;
+    $('#fDel').hidden = !p || p.id === fam.root || !p.umAdded;
     setAv(); closeM($('#bioModal')); openM('#formModal');
-    setTimeout(function () { if (!p) $('#fName').focus(); }, 250);
+    setTimeout(function () {
+      if (focusPhoto) { var pr = $('#formModal .photo-row'); if (pr) pr.scrollIntoView({ block: 'center' }); $('#fPhoto').click(); }
+      else if (!p) $('#fName').focus();
+    }, 300);
   }
   $('#fName').addEventListener('input', setAv);
   $('#fPhoto').addEventListener('change', function () {
     var file = this.files && this.files[0]; this.value = ''; if (!file) return;
     var img = new Image(), url = URL.createObjectURL(file);
-    img.onload = function () {
-      var M = 400, s = Math.min(1, M / Math.max(img.width, img.height)), c = document.createElement('canvas');
-      c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      formPhoto = c.toDataURL('image/jpeg', 0.82); URL.revokeObjectURL(url); setAv();
-    };
-    img.onerror = function () { toast('Зургийг уншиж чадсангүй.'); };
-    img.src = url;
+    URL.revokeObjectURL(url);
+    window.UMStore.compressImage(file, 320, 0.78).then(function (d) { formPhoto = d; setAv(); toast('Зураг бэлэн боллоо. ✓ Хадгалах дарна уу.'); })
+      .catch(function () { toast('Зургийг уншиж чадсангүй. Өөр зураг сонгоно уу.'); });
   });
   $('#fPhotoDel').addEventListener('click', function () { formPhoto = ''; setAv(); });
   $('#pForm').addEventListener('submit', function (e) {
@@ -295,30 +307,80 @@
     var rel = $('#fRel').value, link = $('#fLink').value, p = formId ? byId(formId) : null, isNew = !p;
     if (!p) { p = { id: newId() }; fam.people.push(p); }
     p.name = name; p.years = $('#fYears').value.trim(); p.role = $('#fRole').value.trim(); p.bio = $('#fBio').value.trim(); p.photo = formPhoto;
+    if (!formId || formGenderTouched) { if ($('#fGender').value) p.gender = $('#fGender').value; else delete p.gender; }
+    if (isNew) p.umAdded = true;
     if (!$('#fLink').closest('label').hidden && link) {
       var L = byId(link);
+      if (L && (rel === 'child' || rel === 'spouse') && !L.parent && L.spouse && byId(L.spouse)) { link = L.spouse; L = byId(link); }
       delete p.parent; delete p.spouse;
       if (rel === 'child') p.parent = link;
       else if (rel === 'spouse') p.spouse = link;
       else if (rel === 'sibling') { if (L && L.parent) p.parent = L.parent; else { toast('Эцэг эхийг нь эхлээд нэмнэ үү.'); if (isNew) fam.people.pop(); return; } }
       else if (rel === 'parent' && L) { if (!L.parent && !L.spouse) L.parent = p.id; else if (L.parent) p.spouse = L.parent; else p.parent = L.spouse; }
     }
-    save(); render(); closeM($('#formModal')); toast(isNew ? name + ' нэмэгдлээ' : 'Хадгаллаа');
+    save(); closeM($('#formModal')); changed(isNew ? name + ' нэмэгдлээ ✓ (энэ төхөөрөмжид хадгалагдлаа)' : 'Хадгаллаа ✓'); if (isNew) setTimeout(function () { showBio(p.id); }, 260);
   });
   $('#fDel').addEventListener('click', function () {
     var p = byId(formId); if (!p || p.id === fam.root) return;
+    if (!p.umAdded) { toast('Анхны бүртгэлтэй хүнийг устгах боломжгүй.'); return; }
     if (!confirm(p.name + '-г устгах уу?')) return;
     fam.people.forEach(function (q) { if (q.parent === p.id) { if (p.parent) q.parent = p.parent; else delete q.parent; } if (q.spouse === p.id) delete q.spouse; });
     // гол хүний өвөг байсан бол гинжийг тасалдуулахгүй
     fam.people = fam.people.filter(function (q) { return q !== p; });
-    save(); render(); closeM($('#formModal')); toast('Устгалаа');
+    save(); closeM($('#formModal')); changed('Устгалаа');
   });
   $('#bioEdit').addEventListener('click', function () { openForm(curId); });
   $('#bioToEdit').addEventListener('click', function () { setEdit(true); openForm(curId); });
-  $('#bioAddChild').addEventListener('click', function () { openForm(null, 'child', curId); });
-  $('#bioAddSpouse').addEventListener('click', function () { openForm(null, 'spouse', curId); });
+  $('#bioAddChild').addEventListener('click', function () { openForm(null, 'child', bloodOf(curId)); });
+  $('#bioAddSpouse').addEventListener('click', function () { openForm(null, 'spouse', bloodOf(curId)); });
   $('#bioAddParent').addEventListener('click', function () { openForm(null, 'parent', curId); });
-  $('#addBtn').addEventListener('click', function () { curId = fam.root; openForm(null, 'child', fam.root); });
+  $('#addBtn').addEventListener('click', function () { openForm(null, 'child', fam.root); });
+  $('#backupBtn').addEventListener('click', function () { openBackup(); });
+  $('#bioPhoto').addEventListener('click', function () { $('#bioPhotoFile').click(); });
+  $('#bioPhotoFile').addEventListener('change', function () {
+    var file = this.files && this.files[0]; this.value = ''; if (!file) return;
+    var p = byId(curId); if (!p) return;
+    window.UMStore.compressImage(file, 320, 0.78).then(function (d) {
+      p.photo = d; save(); showBio(p.id); changed('Зураг хадгалагдлаа ✓');
+    }).catch(function () { toast('Зургийг уншиж чадсангүй. Өөр зураг сонгоно уу.'); });
+  });
+  function refreshBioPhotoBtn() { var p = byId(curId); $('#bioPhoto').textContent = p && p.photo ? '📷 Зураг солих' : '📷 Зураг нэмэх'; }
+  var _showBio = showBio; showBio = function (id) { _showBio(id); refreshBioPhotoBtn(); };
+
+  /* ---------- хуулбар (нөөц файл) ---------- */
+  function backupName() { var d = new Date(), z = function (n) { return (n < 10 ? '0' : '') + n; }; return 'urgiin-mod-' + SLUG + '-huulbar-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.json'; }
+  function exportBackup() {
+    var out = JSON.parse(JSON.stringify(fam)); out.umBackup = { slug: SLUG, exportedAt: new Date().toISOString(), people: fam.people.length };
+    var name = backupName(), b = new Blob([JSON.stringify(out)], { type: 'application/json' });
+    var file = null; try { file = new File([b], name, { type: 'application/json' }); } catch (e) {}
+    if (file && navigator.canShare && navigator.share && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: name }).then(function () { toast('Хуулбар файл илгээгдлээ ✓'); }, function (e) { if (!e || e.name !== 'AbortError') dl(b, name); });
+      return;
+    }
+    dl(b, name);
+  }
+  function dl(b, name) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+    toast('Хуулбар файл татагдлаа: ' + name);
+  }
+  function openBackup() {
+    var added = fam.people.filter(function (p) { return p.umAdded; }).length, photos = fam.people.filter(function (p) { return p.photo; }).length;
+    $('#bkStats').textContent = 'Нийт ' + fam.people.length + ' хүн · Таны нэмсэн ' + added + ' хүн · Зурагтай ' + photos + ' хүн';
+    openM('#backupModal');
+  }
+  $('#bkExport').addEventListener('click', exportBackup);
+  $('#bkImport').addEventListener('change', function () {
+    var file = this.files && this.files[0]; this.value = ''; if (!file) return;
+    file.text().then(function (t) {
+      var d = JSON.parse(t); if (!d || !Array.isArray(d.people) || !d.people.length) throw 0;
+      if (!confirm('Энэ файлаар одоогийн ургийн модыг солих уу? (Файл дотор ' + d.people.length + ' хүн байна)')) return;
+      if (!byIdIn(d, d.root)) d.root = d.people[0].id;
+      delete d.umBackup;
+      fam = d; window.UMApp.fam = fam; save(); closeM($('#backupModal')); changed('Хуулбар орж ирлээ ✓ (' + d.people.length + ' хүн)');
+    }).catch(function () { toast('Энэ файл ургийн модны хуулбар биш байна.'); });
+  });
+  $('#bkReset').addEventListener('click', function () { $('#resetBtn').click(); closeM($('#backupModal')); });
   function setEdit(on, quiet) { editing = on; document.body.classList.toggle('editing', on); $('#editBtn').innerHTML = on ? '✓ Дуусгах' : '✎ Засах'; if (on && !quiet) toast('Засах горим: хүн дээр дарж засна'); }
   $('#editBtn').addEventListener('click', function () { setEdit(!editing); });
   document.addEventListener('click', function (e) {
@@ -326,22 +388,20 @@
     if (editing) { curId = c.dataset.id; showBio(c.dataset.id); } else showBio(c.dataset.id);
   });
   $('#editLegend').addEventListener('click', function () { $('#lTitle').value = fam.legendTitle || ''; $('#lText').value = fam.legend || ''; openM('#legendModal'); });
-  $('#lForm').addEventListener('submit', function (e) { e.preventDefault(); fam.legendTitle = $('#lTitle').value.trim() || 'Овгийн домог, гарал уусал'; fam.legend = $('#lText').value; save(); render(); closeM($('#legendModal')); toast('Домгийг хадгаллаа'); });
+  $('#lForm').addEventListener('submit', function (e) { e.preventDefault(); fam.legendTitle = $('#lTitle').value.trim() || 'Овгийн домог, гарал уусал'; fam.legend = $('#lText').value; save(); closeM($('#legendModal')); changed('Домгийг хадгаллаа'); });
   $('#exportBtn').addEventListener('click', function () {
-    var b = new Blob([JSON.stringify(fam, null, 1)], { type: 'application/json' }), a = document.createElement('a');
-    a.href = URL.createObjectURL(b); a.download = 'urgiin-mod-' + SLUG + '.json'; document.body.appendChild(a); a.click(); a.remove();
-    toast('JSON файл татагдлаа');
+exportBackup();
   });
   $('#importFile').addEventListener('change', function () {
     var file = this.files && this.files[0]; this.value = ''; if (!file) return;
     file.text().then(function (t) {
       var d = JSON.parse(t); if (!d || !Array.isArray(d.people) || !d.people.length) throw 0;
       if (!byIdIn(d, d.root)) d.root = d.people[0].id;
-      fam = d; save(); render(); toast('Ургийн мод нээгдлээ');
+      fam = d; window.UMApp.fam = fam; save(); changed('Хуулбар орж ирлээ ✓');
     }).catch(function () { toast('Энэ файл ургийн модны файл биш байна.'); });
   });
   function byIdIn(d, id) { return d.people.some(function (p) { return p.id === id; }); }
-  $('#resetBtn').addEventListener('click', function () { if (!confirm('Таны оруулсан бүх өөрчлөлт устаж, анхны байдалдаа орох уу?')) return; localStorage.removeItem(KEY); fam = JSON.parse(JSON.stringify(base)); render(); toast('Анхны байдалд орлоо'); });
+  $('#resetBtn').addEventListener('click', function () { if (!confirm('Таны оруулсан бүх өөрчлөлт устаж, анхны байдалдаа орох уу?')) return; window.UMStore.clear(SLUG); fam = JSON.parse(JSON.stringify(base)); window.UMApp.fam = fam; changed('Анхны байдалд орлоо'); });
 
   /* ---------- татах (PNG / PDF) ---------- */
   function loadScript(src) { return new Promise(function (ok, bad) { if (document.querySelector('script[src="' + src + '"]')) return ok(); var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); }
@@ -384,15 +444,32 @@
   setupIntro();
   fetch('families/' + SLUG + '.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
     base = d;
-    var saved = null; try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-    fam = saved && Array.isArray(saved.people) ? saved : JSON.parse(JSON.stringify(d));
-    render();
-    if (Q.get('edit') === '1') { setEdit(true); }
-    if (Q.get('form')) { setEdit(true, true); openForm(Q.get('form') === 'new' ? null : Q.get('form'), 'child', fam.root); }
-    if (Q.get('bio')) showBio(Q.get('bio'));
-    if (location.hash === '#legend') setTimeout(function () { $('#legendArea').scrollIntoView(); }, 50);
-  }).catch(function () {
+    return window.UMStore.load(SLUG).then(function (saved) {
+      fam = saved && Array.isArray(saved.people) ? saved : JSON.parse(JSON.stringify(d));
+      render();
+      if (Q.get('edit') === '1') { setEdit(true); }
+      if (Q.get('form')) { setEdit(true, true); openForm(Q.get('form') === 'new' ? null : Q.get('form'), 'child', fam.root); }
+      if (Q.get('bio')) showBio(Q.get('bio'));
+      if (location.hash === '#legend') setTimeout(function () { $('#legendArea').scrollIntoView(); }, 50);
+      window.UMApp.fam = fam;
+      window.UMApp.ready = true;
+      document.dispatchEvent(new CustomEvent('um-ready', { detail: { fam: fam } }));
+    });
+  }).catch(function (e) {
+    console.error(e);
     $('#title').textContent = 'Ургийн мод олдсонгүй';
     if ($('#introTitle')) { $('#introTitle').textContent = 'Ургийн мод олдсонгүй'; $('#introSub').textContent = 'Холбоосоо шалгана уу'; }
   });
+  window.UMApp = {
+    ready: false, fam: null, slug: SLUG,
+    whenReady: function (cb) { if (window.UMApp.ready) cb(fam); else document.addEventListener('um-ready', function () { cb(fam); }, { once: true }); },
+    getFam: function () { return fam; },
+    openBio: function (id) { showBio(id); },
+    addPerson: function () { openForm(null, 'child', curId || fam.root); },
+    addChild: function (id) { openForm(null, 'child', bloodOf(id)); },
+    addSpouse: function (id) { openForm(null, 'spouse', bloodOf(id)); },
+    edit: function (id) { openForm(id); },
+    openBackup: function () { openBackup(); },
+    bloodOf: bloodOf
+  };
 })();

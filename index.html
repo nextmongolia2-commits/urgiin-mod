@@ -76,9 +76,10 @@
 <!-- доод самбар -->
 <nav class="bar" id="bar">
   <div class="bar-main">
-    <button class="btn big gold edit-only" id="addBtn" type="button">＋ Хүн нэмэх</button>
-    <button class="btn big" id="editBtn" type="button">✎ Засах</button>
-    <button class="btn big gold view-only" id="dlBtn" type="button">⤓ Татах</button>
+    <button class="btn big gold" id="addBtn" type="button">＋ Хүн нэмэх</button>
+    <button class="btn big" id="backupBtn" type="button">💾 Хуулбар</button>
+    <button class="btn big view-only" id="dlBtn" type="button">⤓ Татах</button>
+    <button class="btn big edit-only" id="editBtn" type="button" hidden>✎ Засах</button>
   </div>
 </nav>
 
@@ -93,13 +94,15 @@
     </div>
     <p class="bio-text" id="bioText"></p>
     <div class="rels" id="bioRels"></div>
-    <div class="bio-actions edit-only">
-      <button class="btn" id="bioEdit" type="button">✎ Засах</button>
-      <button class="btn ghost" id="bioAddChild" type="button">＋ Хүүхэд нэмэх</button>
-      <button class="btn ghost" id="bioAddSpouse" type="button">＋ Эхнэр / нөхөр</button>
-      <button class="btn ghost" id="bioAddParent" type="button">＋ Эцэг нэмэх</button>
+    <div class="bio-actions um-bio-acts">
+      <button class="btn gold" id="bioPhoto" type="button">📷 Зураг нэмэх</button>
+      <input type="file" id="bioPhotoFile" accept="image/*" hidden>
+      <button class="btn" id="bioAddChild" type="button">➕ Хүүхэд нэмэх</button>
+      <button class="btn" id="bioAddSpouse" type="button">💍 Хань нэмэх</button>
+      <button class="btn ghost" id="bioEdit" type="button">✏️ Засах</button>
+      <button class="btn ghost edit-only" id="bioAddParent" type="button">＋ Эцэг нэмэх</button>
     </div>
-    <button class="btn ghost view-only" id="bioToEdit" type="button">✎ Энэ хүнийг засах</button>
+    <button class="btn ghost view-only" id="bioToEdit" type="button" hidden>✎ Энэ хүнийг засах</button>
   </div>
 </div>
 
@@ -118,6 +121,9 @@
       </div>
     </div>
     <label>Нэр <b>*</b><input id="fName" required maxlength="60" placeholder="Жишээ нь: Дорж"></label>
+    <label>Хүйс
+      <select id="fGender"><option value="">— сонгох —</option><option value="m">Эрэгтэй</option><option value="f">Эмэгтэй</option></select>
+    </label>
     <label>Он <input id="fYears" maxlength="30" placeholder="Жишээ нь: 1950 – 2020"></label>
     <label>Хэн бэ (товч) <input id="fRole" maxlength="60" placeholder="Жишээ нь: Ууган хүү, багш"></label>
     <label>Холбоо
@@ -165,6 +171,24 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<!-- хуулбар хадгалах / оруулах -->
+<div class="sheet-modal" id="backupModal" hidden>
+  <div class="scrim" data-close></div>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="bkTitle">
+    <button class="x" data-close type="button" aria-label="Хаах">×</button>
+    <h3 id="bkTitle">💾 Хуулбар хадгалах / Оруулах</h3>
+    <p class="muted" id="bkStats"></p>
+    <p class="bk-help">Таны нэмсэн хүн, зураг энэ төхөөрөмжид автоматаар хадгалагдана. Утас солих, эсвэл бидэнд илгээх бол <b>Хуулбар хадгалах</b> дарж нэг файл (.json) болгож аваарай. Тэр файлаа <b>Хуулбар оруулах</b>-аар өөр утсан дээрээ буцааж оруулж болно.</p>
+    <div class="dl-actions bk-actions">
+      <button class="btn big gold" id="bkExport" type="button">💾 Хуулбар хадгалах (файл)</button>
+      <label class="btn big" for="bkImport">⤒ Хуулбар оруулах (файл)</label>
+      <input type="file" id="bkImport" accept="application/json,.json" hidden>
+    </div>
+    <button class="btn ghost danger bk-reset" id="bkReset" type="button">↺ Анхны байдалд буцаах</button>
+  </div>
+</div>
+
+<script src="storage.js"></script>
 <script src="app.js"></script>
 <script src="features.js"></script>
 </body>
