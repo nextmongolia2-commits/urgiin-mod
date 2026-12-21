@@ -465,7 +465,7 @@ body.um-wide-cards.narrow .couple.root-c { gap: 8px; }
     var bloodCnt = Object.keys(layoutMap).length;
     var spCnt = (fam.people || []).length - bloodCnt;
     document.title = (fam.title || 'Ургийн мод') + ' · Бүтэн дэлгэц';
-    document.getElementById('titleBadge').innerHTML = '<b>' + (SLUG === 'oyun' && fam.clan ? esc(fam.clan) + ' · ' : '') + esc(fam.title || 'Ургийн мод') + '</b> · ' + bloodCnt + ' гишүүн + ' + spCnt + ' хань · ' + maxDepth + ' үе';
+    document.getElementById('titleBadge').innerHTML = '<b>' + (fam.clan ? esc(fam.clan) + ' · ' : '') + esc(fam.title || 'Ургийн мод') + '</b> · ' + bloodCnt + ' гишүүн + ' + spCnt + ' хань · ' + maxDepth + ' үе';
   }
 
   function clearHighlight() {
