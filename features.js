@@ -17,12 +17,12 @@
     return String(s || '').split('\\')[0].trim();
   }
 
+  // Хань хүний нэрийг бүтнээр нь харуулна. Монгол зураастай нэрийг (Ням-Осор, Бат-Эрдэнэ г.м.)
+  // хэзээ ч '-' тэмдэгтээр таслахгүй; зөвхөн зайтай тусгаарлагч (' - ', ' — ') байвал ард хэсгийг авна.
   function shortSpouseName(s) {
     var x = shortName(s);
-    if (x.indexOf('-') > 0) {
-      var segs = x.split('-');
-      if (segs[segs.length - 1].length >= 3) return segs[segs.length - 1].trim();
-    }
+    var m = x.match(/^(.+?)\s+[-–—]\s+(.+)$/);
+    if (m && m[2].trim().length >= 3) return m[2].trim();
     return x;
   }
 
