@@ -307,7 +307,11 @@
       var g = genOf(p.id), ks = kidsOf[p.id] || [], sps = (spouseOf[p.id] || []).filter(Boolean);
       var spText = sps.map(function (s) { return shortName(s.name) + (s.years ? ' (' + s.years + ')' : ''); }).join(', ');
       var chain = ancestorsOf(p.id);
-      var pathStr = chain.length > 1 ? chain.slice(0, -1).map(function (x) { return shortName(x.name); }).join(' › ') : 'Үндсэн өвөг';
+      var pathStr = chain.length > 1 ? chain.slice(0, -1).map(function (x, i) {
+        // baatarsukh: лавлахын «Удам:» мөрөнд 1-р үеийн өвгийг «Галт Гомбо» биш «Галт» гэж харуулна (хүний нэр, карт, био хэвээр).
+        if (SLUG === 'baatarsukh' && i === 0 && x.id === fam.root && shortName(x.name) === 'Галт Гомбо') return 'Галт';
+        return shortName(x.name);
+      }).join(' › ') : 'Үндсэн өвөг';
       var kidsHtml = ks.map(function (k, idx) {
         var gkCnt = (kidsOf[k.id] || []).length, has = gkCnt > 0, isCust = (k.id === 'p_1_1_1_8_5');
         return '<button type="button" class="um-kid-chip' + (has ? ' has-kids' : '') + '" data-dir-kid="' + esc(k.id) + '" data-has-hh="' + (has ? '1' : '0') + '">' +
