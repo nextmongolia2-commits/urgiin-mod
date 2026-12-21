@@ -482,6 +482,7 @@ exportBackup();
     base = d;
     return window.UMStore.load(SLUG).then(function (saved) {
       fam = saved && Array.isArray(saved.people) ? saved : JSON.parse(JSON.stringify(d));
+      if (SLUG === 'oyun' && fam !== d) { ['clan','kicker','title','introTitle','introSubtitle'].forEach(function (k) { if (d[k] != null) fam[k] = d[k]; }); }
       render();
       if (Q.get('edit') === '1') { setEdit(true); }
       if (Q.get('form')) { setEdit(true, true); openForm(Q.get('form') === 'new' ? null : Q.get('form'), 'child', fam.root); }

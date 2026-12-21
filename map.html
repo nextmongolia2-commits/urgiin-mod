@@ -465,7 +465,7 @@ body.um-wide-cards.narrow .couple.root-c { gap: 8px; }
     var bloodCnt = Object.keys(layoutMap).length;
     var spCnt = (fam.people || []).length - bloodCnt;
     document.title = (fam.title || 'Ургийн мод') + ' · Бүтэн дэлгэц';
-    document.getElementById('titleBadge').innerHTML = '<b>' + esc(fam.title || 'Ургийн мод') + '</b> · ' + bloodCnt + ' гишүүн + ' + spCnt + ' хань · ' + maxDepth + ' үе';
+    document.getElementById('titleBadge').innerHTML = '<b>' + (SLUG === 'oyun' && fam.clan ? esc(fam.clan) + ' · ' : '') + esc(fam.title || 'Ургийн мод') + '</b> · ' + bloodCnt + ' гишүүн + ' + spCnt + ' хань · ' + maxDepth + ' үе';
   }
 
   function clearHighlight() {
@@ -625,6 +625,7 @@ body.um-wide-cards.narrow .couple.root-c { gap: 8px; }
       var d = (rr[1] && Array.isArray(rr[1].people) && rr[1].people.length) ? rr[1] : rr[0];
       d = JSON.parse(JSON.stringify(d));
       window.__umMapSource = d === rr[0] ? 'file' : 'saved';
+      if (SLUG === 'oyun' && d !== rr[0] && rr[0].clan) d.clan = rr[0].clan;
       fam = d;
       (d.people || []).forEach(function (p) { byId[p.id] = p; });
       (d.people || []).forEach(function (p) {
