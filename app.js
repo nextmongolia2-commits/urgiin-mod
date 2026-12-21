@@ -476,12 +476,37 @@ exportBackup();
     }).catch(function () { document.documentElement.classList.remove('exporting'); busy('Алдаа гарлаа. Дахин оролдоно уу.'); });
   });
 
+  /* ---------- Нийтэлсэн өгөгдлийн шинэ хувилбарыг хадгалсан хуулбар руу шингээх (dataVersion) ---------- */
+  // Хөтөч дээр хадгалсан (IndexedDB/localStorage) хуулбар нь хуучин dataVersion-той бол
+  // нийтэлсэн JSON-ийн текст, нэрийг шинэчилж, хэрэглэгчийн оруулсан зураг болон нэмсэн хүмүүсийг хэвээр үлдээнэ.
+  function syncPublished(d, saved) {
+    var dv = Number(d && d.dataVersion) || 1, sv = Number(saved && saved.dataVersion) || 1;
+    if (!saved || !Array.isArray(saved.people) || !(dv > sv)) return false;
+    var clone = function (v) { return JSON.parse(JSON.stringify(v)); };
+    ['clan', 'kicker', 'title', 'introTitle', 'introSubtitle', 'legendTitle', 'legend', 'source', 'stats', 'labels'].forEach(function (k) {
+      if (d[k] != null) saved[k] = clone(d[k]);
+    });
+    var byIdSaved = {};
+    saved.people.forEach(function (p) { if (p && p.id != null) byIdSaved[p.id] = p; });
+    (d.people || []).forEach(function (bp) {
+      var sp = byIdSaved[bp.id];
+      if (!sp) return; // хэрэглэгчийн устгасан хүнийг буцааж нэмэхгүй
+      ['name', 'clan', 'ovog', 'bio', 'note', 'birth', 'death', 'zodiac', 'born', 'died', 'years', 'role'].forEach(function (k) {
+        if (bp[k] != null) sp[k] = clone(bp[k]);
+      });
+      if (!sp.photo && bp.photo) sp.photo = bp.photo; // хэрэглэгчийн оруулсан зургийг хөндөхгүй
+    });
+    saved.dataVersion = dv;
+    return true;
+  }
+
   /* ---------- эхлэл ---------- */
   setupIntro();
-  fetch('families/' + SLUG + '.json', { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
+  fetch('families/' + SLUG + '.json?_=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
     base = d;
     return window.UMStore.load(SLUG).then(function (saved) {
       fam = saved && Array.isArray(saved.people) ? saved : JSON.parse(JSON.stringify(d));
+      if (fam === saved && syncPublished(d, saved)) { try { window.UMStore.save(SLUG, saved); } catch (e) {} }
       if (SLUG === 'oyun' && fam !== d) { ['clan','kicker','title','introTitle','introSubtitle'].forEach(function (k) { if (d[k] != null) fam[k] = d[k]; }); }
       render();
       if (Q.get('edit') === '1') { setEdit(true); }

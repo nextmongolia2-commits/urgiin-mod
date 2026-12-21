@@ -271,7 +271,7 @@ body.um-wide-cards.narrow .couple.root-c { gap: 8px; }
   <button id="btnFit" class="ctrl-btn wide" type="button" title="Бүгдийг харах">🌐 <span>Бүгд</span></button>
   <button id="btnRoot" class="ctrl-btn wide" type="button" title="1–3-р үе рүү">🎯 <span>Төв</span></button>
 </div>
-<script src="storage.js"></script>
+<script src="storage.js?v=3"></script>
 <script>
 (function () {
   'use strict';
@@ -619,12 +619,37 @@ body.um-wide-cards.narrow .couple.root-c { gap: 8px; }
   document.addEventListener('click', function (e) { if (!e.target.closest('.search-box')) sDrop.classList.remove('open'); });
   window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
 
+  /* ---------- Нийтэлсэн өгөгдлийн шинэ хувилбарыг хадгалсан хуулбар руу шингээх (dataVersion) ---------- */
+  // Хөтөч дээр хадгалсан (IndexedDB/localStorage) хуулбар нь хуучин dataVersion-той бол
+  // нийтэлсэн JSON-ийн текст, нэрийг шинэчилж, хэрэглэгчийн оруулсан зураг болон нэмсэн хүмүүсийг хэвээр үлдээнэ.
+  function syncPublished(d, saved) {
+    var dv = Number(d && d.dataVersion) || 1, sv = Number(saved && saved.dataVersion) || 1;
+    if (!saved || !Array.isArray(saved.people) || !(dv > sv)) return false;
+    var clone = function (v) { return JSON.parse(JSON.stringify(v)); };
+    ['clan', 'kicker', 'title', 'introTitle', 'introSubtitle', 'legendTitle', 'legend', 'source', 'stats', 'labels'].forEach(function (k) {
+      if (d[k] != null) saved[k] = clone(d[k]);
+    });
+    var byIdSaved = {};
+    saved.people.forEach(function (p) { if (p && p.id != null) byIdSaved[p.id] = p; });
+    (d.people || []).forEach(function (bp) {
+      var sp = byIdSaved[bp.id];
+      if (!sp) return; // хэрэглэгчийн устгасан хүнийг буцааж нэмэхгүй
+      ['name', 'clan', 'ovog', 'bio', 'note', 'birth', 'death', 'zodiac', 'born', 'died', 'years', 'role'].forEach(function (k) {
+        if (bp[k] != null) sp[k] = clone(bp[k]);
+      });
+      if (!sp.photo && bp.photo) sp.photo = bp.photo; // хэрэглэгчийн оруулсан зургийг хөндөхгүй
+    });
+    saved.dataVersion = dv;
+    return true;
+  }
+
   var loadSaved = (window.UMStore && window.UMStore.load) ? window.UMStore.load(SLUG).catch(function () { return null; }) : Promise.resolve(null);
   Promise.all([fetch('families/' + SLUG + '.json', { cache: 'no-store' }).then(function (r) { return r.json(); }), loadSaved])
     .then(function (rr) {
       var d = (rr[1] && Array.isArray(rr[1].people) && rr[1].people.length) ? rr[1] : rr[0];
       d = JSON.parse(JSON.stringify(d));
       window.__umMapSource = d === rr[0] ? 'file' : 'saved';
+      if (d !== rr[0] && syncPublished(rr[0], d)) { try { window.UMStore.save(SLUG, d); } catch (e) {} }
       if (SLUG === 'oyun' && d !== rr[0] && rr[0].clan) d.clan = rr[0].clan;
       fam = d;
       (d.people || []).forEach(function (p) { byId[p.id] = p; });
