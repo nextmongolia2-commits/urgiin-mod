@@ -97,15 +97,72 @@
       '<circle cx="170" cy="312" r="7.5" fill="none" stroke="url(#g' + id + ')" stroke-width=".6"/>' +
       '</svg>';
   }
-  var CREST_NAVY = false;
+  function doorImperialSVG(id) {
+    var W = 180, H = 460;
+    var grain = '';
+    for (var i = 0; i < 20; i++) {
+      var x = 14 + i * 8.2;
+      grain += '<line x1="' + x.toFixed(1) + '" y1="0" x2="' + x.toFixed(1) + '" y2="' + H + '" stroke="#030712" stroke-opacity="' + (0.14 + (i % 3) * 0.05).toFixed(2) + '" stroke-width="' + (0.7 + (i % 2) * 0.5).toFixed(1) + '"/>';
+    }
+    var studs = '';
+    for (var j = 0; j < 6; j++) {
+      var sx = 24 + j * 26;
+      studs += '<circle cx="' + sx + '" cy="46" r="2.7" fill="url(#ik' + id + ')" stroke="#5b3b10" stroke-width=".6"/>';
+      studs += '<circle cx="' + sx + '" cy="' + (H - 46) + '" r="2.7" fill="url(#ik' + id + ')" stroke="#5b3b10" stroke-width=".6"/>';
+    }
+    var archOuter = 'M26 402V148Q26 76 96 56Q164 76 164 148V402Z';
+    var archInner = 'M34 394V151Q34 86 96 67Q156 86 156 151V394Z';
+    return '<svg class="door-art" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><defs>' +
+      '<linearGradient id="iw' + id + '" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#070e1f"/><stop offset=".45" stop-color="#122140"/><stop offset=".85" stop-color="#182b52"/><stop offset="1" stop-color="#0b152c"/></linearGradient>' +
+      '<linearGradient id="ic' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c101b"/><stop offset=".5" stop-color="#180c19"/><stop offset="1" stop-color="#0c152b"/></linearGradient>' +
+      '<linearGradient id="ig' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0be"/><stop offset=".35" stop-color="#e2be6a"/><stop offset=".7" stop-color="#c39236"/><stop offset="1" stop-color="#8b5e1c"/></linearGradient>' +
+      '<radialGradient id="ik' + id + '" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#fff7d6"/><stop offset=".45" stop-color="#e2be6a"/><stop offset="1" stop-color="#6e4814"/></radialGradient>' +
+      '<pattern id="ip' + id + '" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M0 14H16M12 14V2H4V10H8V6" fill="none" stroke="url(#ig' + id + ')" stroke-width="1.35"/></pattern>' +
+      '<linearGradient id="is' + id + '" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset=".14" stop-color="#000" stop-opacity="0"/><stop offset=".88" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".62"/></linearGradient>' +
+      '</defs>' +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#iw' + id + ')"/>' + grain +
+      '<rect width="' + W + '" height="' + H + '" fill="url(#is' + id + ')"/>' +
+      // Outer gilded palace frame
+      '<rect x="5" y="5" width="' + (W - 5) + '" height="' + (H - 10) + '" fill="none" stroke="url(#ig' + id + ')" stroke-width="2.2"/>' +
+      '<rect x="10" y="10" width="' + (W - 10) + '" height="' + (H - 20) + '" fill="none" stroke="url(#ig' + id + ')" stroke-width=".85" opacity=".85"/>' +
+      // Top & bottom алхан хээ bands
+      '<rect x="12" y="15" width="' + (W - 12) + '" height="18" fill="url(#ip' + id + ')"/>' +
+      '<path d="M12 36H' + W + 'M12 13H' + W + '" stroke="url(#ig' + id + ')" stroke-width="1"/>' +
+      '<rect x="12" y="' + (H - 34) + '" width="' + (W - 12) + '" height="18" fill="url(#ip' + id + ')"/>' +
+      '<path d="M12 ' + (H - 37) + 'H' + W + 'M12 ' + (H - 13) + 'H' + W + '" stroke="url(#ig' + id + ')" stroke-width="1"/>' +
+      // Palace golden studs (алтан хадаас)
+      studs +
+      // Carved imperial crimson-navy arched coffer panel
+      '<path d="' + archOuter + '" fill="url(#ic' + id + ')" stroke="url(#ig' + id + ')" stroke-width="1.9"/>' +
+      '<path d="' + archInner + '" fill="none" stroke="url(#ig' + id + ')" stroke-width=".85" opacity=".85"/>' +
+      // Subtle lower carved coffer rectangle
+      '<rect x="40" y="294" width="110" height="88" rx="3" fill="#091124" fill-opacity=".55" stroke="url(#ig' + id + ')" stroke-width="1.05"/>' +
+      '<rect x="46" y="300" width="98" height="76" rx="2" fill="none" stroke="url(#ig' + id + ')" stroke-width=".55" opacity=".7"/>' +
+      // Corner cloud-scroll flourishes inside lower coffer
+      '<path d="M52 310 Q60 306 64 314 M138 310 Q130 306 126 314 M52 366 Q60 370 64 362 M138 366 Q130 370 126 362" fill="none" stroke="url(#ig' + id + ')" stroke-width="1" stroke-linecap="round"/>' +
+      // Top arch diamond jewel
+      '<path d="M96 47l6 8-6 8-6-8z" fill="url(#ig' + id + ')"/>' +
+      // Center seam golden trim strip
+      '<line x1="' + (W - 1.5) + '" y1="6" x2="' + (W - 1.5) + '" y2="' + (H - 6) + '" stroke="url(#ig' + id + ')" stroke-width="2.4"/>' +
+      // Ornate sculpted golden door-knocker (алтан цагираг / бариул)
+      '<g transform="translate(158 268)">' +
+        '<polygon points="0,-16 11,-11 16,0 11,11 0,16 -11,11 -16,0 -11,-11" fill="#1b0d14" stroke="url(#ig' + id + ')" stroke-width="1.6"/>' +
+        '<circle cx="0" cy="0" r="9.5" fill="none" stroke="url(#ig' + id + ')" stroke-width=".9" stroke-dasharray="2 2"/>' +
+        '<circle cx="0" cy="0" r="5.2" fill="url(#ik' + id + ')" stroke="#5b3b10" stroke-width=".7"/>' +
+        '<circle cx="0" cy="14" r="10.5" fill="none" stroke="#180b04" stroke-width="4.2" opacity=".55"/>' +
+        '<circle cx="0" cy="13" r="10.5" fill="none" stroke="url(#ig' + id + ')" stroke-width="2.8"/>' +
+      '</g>' +
+      '</svg>';
+  }
+  var CREST_NAVY = false, IMPERIAL_VIP = false;
   function buildDoors() {
     ['L', 'R'].forEach(function (s) {
-      var art = doorSVG(s);
-      if (CREST_NAVY) art = art
+      var art = IMPERIAL_VIP ? doorImperialSVG(s) : doorSVG(s);
+      if (!IMPERIAL_VIP && CREST_NAVY) art = art
         .replace(/#3a2213/g, '#0b1a36').replace(/#5b3820/g, '#1d3a6b').replace(/#46291a/g, '#122750')
         .replace(/#1d0f06/g, '#050d1f').replace(/#2b180c/g, '#0a1833');
       var d = $('#door' + s + ' .door-in');
-      d.innerHTML = art + '<div class="med">' + medallionSVG().replace(/id="(mG|gG)"/g, 'id="$1' + s + '"').replace(/url\(#(mG|gG)\)/g, 'url(#$1' + s + ')') + '</div>';
+      d.innerHTML = art + (IMPERIAL_VIP ? '' : '<div class="med">' + medallionSVG().replace(/id="(mG|gG)"/g, 'id="$1' + s + '"').replace(/url\(#(mG|gG)\)/g, 'url(#$1' + s + ')') + '</div>');
     });
   }
 
@@ -206,9 +263,25 @@
     var it = $('#introTitle'), is = $('#introSub');
     if (it) it.textContent = fam.introTitle || fam.title;
     if (is) is.textContent = fam.introSubtitle || '';
+    var isImperial = ((base && base.introStyle) || fam.introStyle) === 'imperial-vip';
+    if (isImperial && intro && !document.body.classList.contains('um-imperial-vip')) {
+      IMPERIAL_VIP = true; buildDoors();
+      document.body.classList.add('um-imperial-vip');
+      if (autoT && tOpen == null && FREEZE == null) { clearTimeout(autoT); autoT = setTimeout(openDoors, 15000); }
+      var badgeText = (base && base.introBadge) || fam.introBadge;
+      if (badgeText && !document.getElementById('introBadge')) {
+        var bd = document.createElement('div');
+        bd.id = 'introBadge'; bd.className = 'intro-vip-badge'; bd.textContent = badgeText;
+        var itx0 = $('#introText');
+        if (itx0 && it) it.insertAdjacentElement('afterend', bd);
+      }
+      var btnText = (base && base.introButtonText) || fam.introButtonText;
+      var ob = $('#openBtn');
+      if (btnText && ob) ob.innerHTML = esc(btnText) + ' <span aria-hidden="true">✦</span>';
+    }
     var crestSrc = (base && base.introCrest) || fam.introCrest;
     if (crestSrc && intro && !document.getElementById('introCrest')) {
-      CREST_NAVY = true; buildDoors();
+      if (!isImperial) { CREST_NAVY = true; buildDoors(); }
       document.body.classList.add('um-crest-intro');
       var ce = document.createElement('div');
       ce.id = 'introCrest'; ce.className = 'intro-crest'; ce.setAttribute('aria-hidden', 'true');
@@ -223,7 +296,7 @@
         el.setAttribute('aria-hidden', 'true'); el.textContent = fam.introScript;
         intro.appendChild(el);
       });
-      if (fam.introScriptTitle) {
+      if (fam.introScriptTitle && !isImperial) {
         var tt = document.createElement('div');
         tt.className = 'intro-mscript-title'; tt.setAttribute('aria-hidden', 'true'); tt.textContent = fam.introScriptTitle;
         var itx = $('#introText'); if (itx) itx.insertBefore(tt, itx.firstChild);
