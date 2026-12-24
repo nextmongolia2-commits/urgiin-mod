@@ -284,7 +284,7 @@
   function renderDirectory() {
     var grid = document.getElementById('umDirGrid'), cntEl = document.getElementById('umDirCount');
     if (!grid) return;
-    var households = (fam.people || []).filter(function (p) { return (!p.spouse || p.parent) && (kidsOf[p.id] || []).length > 0; });
+    var households = (fam.people || []).filter(function (p) { return !p.isHub && (!p.spouse || p.parent) && (kidsOf[p.id] || []).length > 0; });
     var q = dirQuery.trim().toLowerCase();
     var filtered = households.filter(function (p) {
       var g = genOf(p.id);
@@ -355,21 +355,34 @@
   }
 
   function renderStats() {
-    var people = fam.people || [], blood = people.filter(function (p) { return !p.spouse || p.parent; }), spouses = people.filter(function (p) { return p.spouse && !p.parent; });
+    var people = fam.people || [];
+    var isUniqueMode = fam.countMode === 'uniquePeople';
+    var realPeople = people.filter(function (p) { return !p.isHub && !p.isCrossRef; });
+    var blood = realPeople.filter(function (p) { return !p.spouse || p.parent; }), spouses = realPeople.filter(function (p) { return p.spouse && !p.parent; });
     var genCounts = {}, maxGen = 0, males = 0, females = 0, years = [];
-    blood.forEach(function (p) {
-      var g = genOf(p.id); genCounts[g] = (genCounts[g] || 0) + 1; if (g > maxGen) maxGen = g;
-      if ((p.bio || '').indexOf('Эрэгтэй') >= 0) males++; else if ((p.bio || '').indexOf('Эмэгтэй') >= 0) females++;
+    (isUniqueMode ? realPeople : blood).forEach(function (p) {
+      var g = genOf(p.id); if (isUniqueMode && p.spouse && !p.parent) g = genOf(p.spouse);
+      genCounts[g] = (genCounts[g] || 0) + 1; if (g > maxGen) maxGen = g;
+      if ((p.bio || '').indexOf('Эрэгтэй') >= 0 || (isUniqueMode && p.gender === 'm')) males++;
+      else if ((p.bio || '').indexOf('Эмэгтэй') >= 0 || (isUniqueMode && p.gender === 'f')) females++;
       var m = (p.years || '').match(/\d{4}/); if (m) years.push(+m[0]);
     });
     var yrRange = years.length ? (Math.min.apply(null, years) + '–' + Math.max.apply(null, years)) : '—';
     var maxGVal = Math.max.apply(null, Object.values(genCounts).concat([1]));
     var topParents = blood.map(function (p) { return { p: p, n: (kidsOf[p.id] || []).length }; }).filter(function (x) { return x.n > 0; }).sort(function (a, b) { return b.n - a.n; }).slice(0, 5);
     var root = byId[fam.root] || blood[0];
-    function countSub(id) { var n = 1; (kidsOf[id] || []).forEach(function (k) { n += countSub(k.id); }); return n; }
+    function countSub(id) {
+      var node = byId[id];
+      var n = (node && !node.isHub && !node.isCrossRef) ? 1 : 0;
+      if (isUniqueMode) {
+        (spouseOf[id] || []).forEach(function (s) { if (s && !s.isHub && !s.isCrossRef) n++; });
+      }
+      (kidsOf[id] || []).forEach(function (k) { n += countSub(k.id); });
+      return n;
+    }
     var branches = (kidsOf[root.id] || []).map(function (k) { return { p: k, n: countSub(k.id) }; });
     var h = '<div class="um-kpi-grid">' +
-      '<div class="um-kpi"><b>' + blood.length + '</b><span>Удмын гишүүн</span></div>' +
+      '<div class="um-kpi"><b>' + (isUniqueMode ? realPeople.length : blood.length) + '</b><span>' + (isUniqueMode ? 'Нийт гишүүн' : 'Удмын гишүүн') + '</span></div>' +
       '<div class="um-kpi"><b>' + spouses.length + '</b><span>Гэр бүлийн хань</span></div>' +
       '<div class="um-kpi"><b>' + maxGen + ' үе</b><span>Нийт үе</span></div>' +
       '<div class="um-kpi"><b>' + esc(yrRange) + '</b><span>Оны хүрээ</span></div></div>' +
@@ -401,16 +414,20 @@
     var head = document.querySelector('#treeArea .head');
     if (!head || document.getElementById('umPageTabs')) return;
 
-    var blood = (fam.people || []).filter(function (p) { return !p.spouse || p.parent; });
+    var allPeople = fam.people || [];
+    var blood = allPeople.filter(function (p) { return !p.spouse || p.parent; });
+    var displayCount = fam.countMode === 'uniquePeople'
+      ? allPeople.filter(function (p) { return !p.isHub && !p.isCrossRef; }).length
+      : blood.length;
     var maxGen = blood.reduce(function (m, p) { return Math.max(m, genOf(p.id)); }, 1);
-    var hhCount = blood.filter(function (p) { return (kidsOf[p.id] || []).length > 0; }).length;
+    var hhCount = blood.filter(function (p) { return !p.isHub && (kidsOf[p.id] || []).length > 0; }).length;
     var root = byId[fam.root] || blood[0];
     var topBranches = root ? (kidsOf[root.id] || []) : [];
 
     var tabs = document.createElement('nav');
     tabs.id = 'umPageTabs'; tabs.className = 'um-tabs';
     tabs.innerHTML =
-      '<button id="umTabTree" class="um-tab active" type="button">🌳 Ургийн мод <small>' + blood.length + ' хүн</small></button>' +
+      '<button id="umTabTree" class="um-tab active" type="button">🌳 Ургийн мод <small>' + displayCount + ' хүн</small></button>' +
       '<button id="umTabDir" class="um-tab" type="button">📖 Гэр бүлийн лавлах <small>' + hhCount + ' өрх · Хэн хэний хүүхэд вэ?</small></button>';
     head.insertAdjacentElement('afterend', tabs);
 
@@ -429,7 +446,7 @@
       '<button id="umStatsBtn" class="um-tbtn" type="button">📊 Статистик</button>' +
       '<button id="umAddBtn" class="um-tbtn um-add-cta" type="button">＋ Хүн нэмэх</button>' +
       '<button id="umBackupBtn" class="um-tbtn um-bk-cta" type="button">💾 Хуулбар хадгалах / Оруулах</button>' +
-      '<a id="umMapBtn" class="um-map-cta" href="map.html?f=' + encodeURIComponent(SLUG) + '">🗺️ Бүтэн дэлгэцээр харах (' + blood.length + ' хүн)</a>';
+      '<a id="umMapBtn" class="um-map-cta" href="map.html?f=' + encodeURIComponent(SLUG) + '">🗺️ Бүтэн дэлгэцээр харах (' + displayCount + ' хүн)</a>';
     tabs.insertAdjacentElement('afterend', tb);
 
     var lb = document.createElement('div');
@@ -698,247 +715,3 @@
     if (!t) return;
     t.textContent = msg; t.classList.add('on');
     clearTimeout(t.__umCropT); t.__umCropT = setTimeout(function () { t.classList.remove('on'); }, 3200);
-  }
-
-  function build() {
-    if (overlay) return;
-    overlay = document.createElement('div');
-    overlay.className = 'um-crop'; overlay.id = 'umCropper'; overlay.hidden = true;
-    overlay.setAttribute('role', 'dialog'); overlay.setAttribute('aria-modal', 'true'); overlay.setAttribute('aria-labelledby', 'umCropTitle');
-    overlay.innerHTML =
-      '<div class="um-crop-scrim"></div>' +
-      '<div class="um-crop-panel">' +
-        '<h3 id="umCropTitle">Хөргийг тааруулах</h3>' +
-        '<p class="um-crop-hint">Зургийг хуруугаараа чирж нүүрийг нь дугуй дотор голлуулаарай. Хоёр хуруугаар эсвэл доорх гулсуураар томруулж болно.</p>' +
-        '<div class="um-crop-stage" id="umCropStage"><canvas id="umCropCanvas"></canvas>' +
-          '<div class="um-crop-loading" id="umCropLoading">Зургийг уншиж байна…</div></div>' +
-        '<div class="um-crop-zoom">' +
-          '<button type="button" class="um-crop-zbtn" id="umCropZOut" aria-label="Жижигрүүлэх">−</button>' +
-          '<label class="um-crop-zlabel" for="umCropRange">Томруулах</label>' +
-          '<input type="range" id="umCropRange" min="1" max="' + MAX_ZOOM + '" step="0.01" value="1" aria-label="Томруулах">' +
-          '<button type="button" class="um-crop-zbtn" id="umCropZIn" aria-label="Томруулах">+</button>' +
-        '</div>' +
-        '<div class="um-crop-actions">' +
-          '<button type="button" class="um-crop-btn um-crop-cancel" id="umCropCancel">Цуцлах</button>' +
-          '<button type="button" class="um-crop-btn um-crop-save" id="umCropSave">Тайраад хадгалах</button>' +
-        '</div>' +
-      '</div>';
-    document.body.appendChild(overlay);
-    var stage = overlay.querySelector('#umCropStage');
-    var range = overlay.querySelector('#umCropRange');
-    range.addEventListener('input', function () { if (st && st.img) setZoom(parseFloat(range.value), null); });
-    overlay.querySelector('#umCropZIn').addEventListener('click', function () { if (st && st.img) setZoom(st.zoom * 1.2, null); });
-    overlay.querySelector('#umCropZOut').addEventListener('click', function () { if (st && st.img) setZoom(st.zoom / 1.2, null); });
-    overlay.querySelector('#umCropCancel').addEventListener('click', close);
-    overlay.querySelector('.um-crop-scrim').addEventListener('click', close);
-    overlay.querySelector('#umCropSave').addEventListener('click', saveCrop);
-    document.addEventListener('keydown', function (e) { if (overlay && !overlay.hidden && e.key === 'Escape') { e.stopPropagation(); close(); } }, true);
-    window.addEventListener('resize', function () { if (st && !overlay.hidden) { layout(); } });
-
-    var ptrs = {};
-    stage.addEventListener('pointerdown', function (e) {
-      if (!st || !st.img) return;
-      e.preventDefault();
-      try { stage.setPointerCapture(e.pointerId); } catch (x) {}
-      ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
-      st.pinch = pinchInfo(ptrs);
-    });
-    stage.addEventListener('pointermove', function (e) {
-      if (!st || !st.img || !ptrs[e.pointerId]) return;
-      e.preventDefault();
-      var prev = ptrs[e.pointerId];
-      var ids = Object.keys(ptrs);
-      if (ids.length >= 2) {
-        ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
-        var now = pinchInfo(ptrs);
-        if (st.pinch && now) {
-          var rect = stage.getBoundingClientRect();
-          var anchor = { x: now.cx - rect.left, y: now.cy - rect.top };
-          var oldC = { x: st.pinch.cx - rect.left, y: st.pinch.cy - rect.top };
-          // хоёр хурууны дундаж цэгийн хөдөлгөөнөөр чирэх
-          st.ox += anchor.x - oldC.x; st.oy += anchor.y - oldC.y;
-          if (st.pinch.d > 0) setZoom(st.zoom * (now.d / st.pinch.d), anchor); else clamp();
-          st.pinch = now;
-        }
-      } else {
-        st.ox += e.clientX - prev.x; st.oy += e.clientY - prev.y;
-        ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
-        clamp();
-      }
-      draw();
-    });
-    function up(e) { delete ptrs[e.pointerId]; if (st) st.pinch = pinchInfo(ptrs); }
-    stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up); stage.addEventListener('lostpointercapture', up);
-    stage.addEventListener('wheel', function (e) {
-      if (!st || !st.img) return;
-      e.preventDefault();
-      var rect = stage.getBoundingClientRect();
-      setZoom(st.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1), { x: e.clientX - rect.left, y: e.clientY - rect.top });
-    }, { passive: false });
-    st = st || null;
-    overlay.__clearPtrs = function () { ptrs = {}; };
-  }
-
-  function pinchInfo(ptrs) {
-    var ids = Object.keys(ptrs); if (ids.length < 2) return null;
-    var a = ptrs[ids[0]], b = ptrs[ids[1]];
-    return { d: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
-  }
-
-  function layout() {
-    var stage = overlay.querySelector('#umCropStage'), cv = overlay.querySelector('#umCropCanvas');
-    var S = stage.clientWidth; if (!S) return;
-    var dpr = Math.min(window.devicePixelRatio || 1, 3);
-    cv.width = Math.round(S * dpr); cv.height = Math.round(S * dpr);
-    var oldS = st.S;
-    st.S = S; st.dpr = dpr;
-    if (st.img) {
-      if (oldS && oldS !== S) { var k = S / oldS; st.ox *= k; st.oy *= k; }
-      st.base = S / Math.min(st.img.width, st.img.height);
-      if (!oldS) center();
-      clamp();
-    }
-    draw();
-  }
-  function center() { st.zoom = 1; var s = st.base; st.ox = (st.S - st.img.width * s) / 2; st.oy = (st.S - st.img.height * s) / 2; }
-  function scale() { return st.base * st.zoom; }
-  function clamp() {
-    var s = scale(), w = st.img.width * s, h = st.img.height * s;
-    st.ox = Math.min(0, Math.max(st.S - w, st.ox));
-    st.oy = Math.min(0, Math.max(st.S - h, st.oy));
-  }
-  function setZoom(z, anchor) {
-    z = Math.max(1, Math.min(MAX_ZOOM, z));
-    var a = anchor || { x: st.S / 2, y: st.S / 2 };
-    var s0 = scale(); st.zoom = z; var s1 = scale();
-    st.ox = a.x - (a.x - st.ox) * (s1 / s0);
-    st.oy = a.y - (a.y - st.oy) * (s1 / s0);
-    clamp();
-    overlay.querySelector('#umCropRange').value = String(z);
-    draw();
-  }
-  function draw() {
-    var cv = overlay.querySelector('#umCropCanvas'), ctx = cv.getContext('2d');
-    var dpr = st.dpr || 1, S = st.S;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, S, S);
-    ctx.fillStyle = '#0b1424'; ctx.fillRect(0, 0, S, S);
-    if (!st.img) return;
-    var s = scale();
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(st.img, st.ox, st.oy, st.img.width * s, st.img.height * s);
-    // дугуйн гадна талыг бараан болгох
-    var r = S / 2 - 2;
-    ctx.save();
-    ctx.beginPath(); ctx.rect(0, 0, S, S); ctx.arc(S / 2, S / 2, r, 0, Math.PI * 2, true);
-    ctx.fillStyle = 'rgba(5, 10, 20, 0.68)'; ctx.fill('evenodd');
-    ctx.restore();
-    ctx.beginPath(); ctx.arc(S / 2, S / 2, r, 0, Math.PI * 2);
-    ctx.lineWidth = 3; ctx.strokeStyle = '#E7BE6A'; ctx.stroke();
-    ctx.beginPath(); ctx.arc(S / 2, S / 2, r - 4, 0, Math.PI * 2);
-    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.stroke();
-  }
-
-  function loadImage(file) {
-    if (window.createImageBitmap) {
-      return createImageBitmap(file, { imageOrientation: 'from-image' }).catch(function () { return createImageBitmap(file); }).catch(function () { return loadViaImg(file); });
-    }
-    return loadViaImg(file);
-  }
-  function loadViaImg(file) {
-    return new Promise(function (res, rej) {
-      var url = URL.createObjectURL(file), img = new Image();
-      img.onload = function () { URL.revokeObjectURL(url); res(img); };
-      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('decode')); };
-      img.src = url;
-    }).then(function (img) {
-      // маш том зургийг санах ойд хөнгөн болгох
-      var w = img.naturalWidth, h = img.naturalHeight, m = Math.max(w, h);
-      if (m > 2400) { var k = 2400 / m, c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c; }
-      return img;
-    });
-  }
-
-  function open(file, input) {
-    build();
-    st = { img: null, input: input, zoom: 1, ox: 0, oy: 0, S: 0, base: 1, pinch: null };
-    overlay.__clearPtrs();
-    overlay.hidden = false;
-    document.documentElement.classList.add('um-crop-open');
-    overlay.querySelector('#umCropLoading').hidden = false;
-    overlay.querySelector('#umCropSave').disabled = true;
-    overlay.querySelector('#umCropRange').value = '1';
-    requestAnimationFrame(function () { overlay.classList.add('on'); layout(); });
-    var my = st;
-    loadImage(file).then(function (img) {
-      if (st !== my) return;
-      // хэт том bitmap-ийг багасгах
-      var w = img.width, h = img.height, m = Math.max(w, h);
-      if (m > 2400 && img.close) { var k = 2400 / m, c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); img.close(); img = c; }
-      st.img = img; st.S = 0;
-      overlay.querySelector('#umCropLoading').hidden = true;
-      overlay.querySelector('#umCropSave').disabled = false;
-      layout(); center(); clamp(); draw();
-      overlay.querySelector('#umCropRange').value = '1';
-    }).catch(function () {
-      close();
-      toastMsg('Зургийг уншиж чадсангүй. Өөр зураг сонгоно уу.');
-    });
-  }
-  function close() {
-    if (!overlay) return;
-    overlay.classList.remove('on'); overlay.hidden = true;
-    document.documentElement.classList.remove('um-crop-open');
-    if (st && st.img && st.img.close) { try { st.img.close(); } catch (e) {} }
-    st = null;
-  }
-
-  function saveCrop() {
-    if (!st || !st.img) return;
-    var s = scale();
-    var sx = -st.ox / s, sy = -st.oy / s, side = st.S / s;
-    var c = document.createElement('canvas'); c.width = OUT; c.height = OUT;
-    var ctx = c.getContext('2d');
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, OUT, OUT);
-    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(st.img, sx, sy, side, side, 0, 0, OUT, OUT);
-    var d = c.toDataURL('image/jpeg', QUALITY);
-    var input = st.input;
-    close();
-    deliver(input, d);
-  }
-
-  function deliver(input, dataUrl) {
-    var ok = false;
-    try {
-      var bin = atob(dataUrl.split(',')[1]), arr = new Uint8Array(bin.length);
-      for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-      var f = new File([arr], 'khurug.jpg', { type: 'image/jpeg' });
-      f.__umCropped = dataUrl;
-      var dt = new DataTransfer();
-      dt.items.add(f);
-      input.files = dt.files;
-      bypass = true;
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-      bypass = false;
-      ok = input.files.length === 0 || true;
-    } catch (e) { bypass = false; ok = false; }
-    if (!ok) toastMsg('Зургийг хадгалж чадсангүй. Дахин оролдоно уу.');
-  }
-
-  document.addEventListener('change', function (e) {
-    var t = e.target;
-    if (!t || t.tagName !== 'INPUT' || t.type !== 'file') return;
-    if (t.id !== 'fPhoto' && t.id !== 'bioPhotoFile') return;
-    if (bypass) return;
-    var file = t.files && t.files[0];
-    if (!file) return;
-    if (file.type && file.type.indexOf('image/') !== 0 && !/\.(jpe?g|png|webp|gif|heic|heif|bmp)$/i.test(file.name || '')) return;
-    e.stopImmediatePropagation();
-    e.stopPropagation();
-    try { t.value = ''; } catch (x) {}
-    open(file, t);
-  }, true);
-
-  window.UMCropper = { open: open, close: close, isOpen: function () { return !!overlay && !overlay.hidden; } };
-})();
