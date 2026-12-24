@@ -1,6 +1,6 @@
 {
   "slug": "enkhtur-gunjid",
-  "dataVersion": 6,
+  "dataVersion": 7,
   "clan": "Норов – Гүнжидийн их удам",
   "kicker": "ИХ УДМЫН VIP · ХОЁР САЛАА УРГИЙН МОД",
   "title": "Норов – Гүнжидийн их удам",
@@ -59,7 +59,8 @@
       "gender": "m",
       "bio": "Бурхан болсон. Монгол бичиг: ᠨᠣᠷᠪᠤ. Гэр бүлийн түүхэн зурагт «Бааваа гал зээтэйгээ» хэмээн тэмдэглэгдсэн өндөр өвөг (зурагт: Н. Бямба, Б. Дуламсүрэн, Баянхүү, Норов болон балчир зээ Б. Сайнбилэг).",
       "photo": "img/enkhtur-gunjid/norov_family.jpg",
-      "parent": "root_norov_gunjid"
+      "parent": "root_norov_gunjid",
+      "branchLabel": "Өргөмөл талын салбар"
     },
     {
       "id": "g2_norov_sp",
@@ -237,9 +238,19 @@
       "years": "",
       "role": "Аав (Н. Шарав, Н. Цэдэвийн өргөмөл хүү) · 4-р үе",
       "gender": "m",
-      "bio": "Монгол бичиг: ᠭᠦᠩᠵᠢᠳ. Төрсөн эцэг нь Б. Амаржаргал, эх нь Дарьсүрэн (Төрсөн талын 6-р хүүхэд, Н. Шаравт өргүүлсэн). Гэр бүлийн түүхэн ургийн дэвтрийг бичиж үлдээсэн. 1954 оны бага насны зураг («Би ээжтэйгээ»).",
-      "photo": "img/enkhtur-gunjid/gunjid.jpg",
-      "parent": "bb_g3_m"
+      "bio": "Монгол бичиг: ᠭᠦᠩᠵᠢᠳ. Төрсөн эцэг нь Б. Амаржаргал, эх нь Дарьсүрэн (Төрсөн талын 6-р хүүхэд, Н. Шаравт өргүүлсэн). Гэр бүлийн түүхэн ургийн дэвтрийг бичиж үлдээсэн. Үндсэн зураг: насанд хүрсэн үеийн хөрөг (костюм, тэмдэгтэй). Бага насны 1954 оны зураг («Би ээжтэйгээ») мөн хадгалагдсан.",
+      "photo": "img/enkhtur-gunjid/gunjid_adult.jpg",
+      "parent": "bb_g3_m",
+      "gallery": [
+        {
+          "src": "img/enkhtur-gunjid/gunjid.jpg",
+          "caption": "Бага насны зураг, 1954 он («Би ээжтэйгээ»)"
+        },
+        {
+          "src": "img/enkhtur-gunjid/gunjid_erdenetuya_siblings.jpg",
+          "caption": "Ш. Гүнжид (баруун талд), Ш. Эрдэнэтуяа (зүүн талд) — ах, дүү хоёр"
+        }
+      ]
     },
     {
       "id": "bb_g4_gunjid_sp",
@@ -247,9 +258,15 @@
       "years": "",
       "role": "Ээж · 4-р үе",
       "gender": "f",
-      "bio": "Ш. Гүнжидийн гэргий, 8 хүүхдийн эх.",
-      "photo": "",
-      "spouse": "bb_g4_gunjid"
+      "bio": "Ш. Гүнжидийн гэргий, 8 хүүхдийн эх. Үндсэн зураг: ахмад насны өнгөт хөрөг. Залуу насны хар цагаан хөрөг мөн хадгалагдсан.",
+      "photo": "img/enkhtur-gunjid/jargal_older.jpg",
+      "spouse": "bb_g4_gunjid",
+      "gallery": [
+        {
+          "src": "img/enkhtur-gunjid/jargal.jpg",
+          "caption": "Залуу насны хар цагаан хөрөг"
+        }
+      ]
     },
     {
       "id": "p12_c1_m",
@@ -828,8 +845,14 @@
       "role": "2-р хүүхэд (Өргөмөл охин) · 4-р үе",
       "gender": "f",
       "bio": "Н. Шарав, Н. Цэдэв нарын өргөмөл охин (төрсөн талын Б. Амаржаргал, Дарьсүрэн нарын 9-р хүүхэд).",
-      "photo": "",
-      "parent": "bb_g3_m"
+      "photo": "img/enkhtur-gunjid/erdenetuya.jpg",
+      "parent": "bb_g3_m",
+      "gallery": [
+        {
+          "src": "img/enkhtur-gunjid/gunjid_erdenetuya_siblings.jpg",
+          "caption": "Ш. Гүнжид (баруун талд), Ш. Эрдэнэтуяа (зүүн талд) — ах, дүү хоёр"
+        }
+      ]
     },
     {
       "id": "bb_g4_2m",
@@ -1140,7 +1163,8 @@
       "bio": "Ш. Гүнжидийн төрсөн эцэг Бадамын Амаржаргалын (1915, туулай жил; уг нь Мятав гэлэнгийн хүү бөгөөд Бадамд өргөгдсөн) төрсөн талын удам.",
       "photo": "",
       "parent": "root_norov_gunjid",
-      "isHub": true
+      "isHub": true,
+      "branchLabel": "Төрсөн талын салбар"
     },
     {
       "id": "bio_badam",
@@ -1298,10 +1322,20 @@
       "years": "",
       "role": "6-р хүүхэд (Хүү · Шаравт өргүүлсэн)",
       "gender": "m",
-      "bio": "Б. Амаржаргал, Дарьсүрэн нарын хүүхэд. Н. Шарав, Н. Цэдэвт өргүүлсэн. 8 хүүхэд ба үр хойчийн дэлгэрэнгүйг 1-р салаа (Өргөмөл тал)-аас үзнэ үү.",
-      "photo": "img/enkhtur-gunjid/gunjid.jpg",
+      "bio": "Б. Амаржаргал, Дарьсүрэн нарын хүүхэд. Н. Шарав, Н. Цэдэвт өргүүлсэн. 8 хүүхэд ба үр хойчийн дэлгэрэнгүйг 1-р салаа (Өргөмөл тал)-аас үзнэ үү. Үндсэн зураг: насанд хүрсэн үеийн хөрөг.",
+      "photo": "img/enkhtur-gunjid/gunjid_adult.jpg",
       "parent": "bio_amarjargal",
-      "isCrossRef": true
+      "isCrossRef": true,
+      "gallery": [
+        {
+          "src": "img/enkhtur-gunjid/gunjid.jpg",
+          "caption": "Бага насны зураг, 1954 он («Би ээжтэйгээ»)"
+        },
+        {
+          "src": "img/enkhtur-gunjid/gunjid_erdenetuya_siblings.jpg",
+          "caption": "Ш. Гүнжид (баруун талд), Ш. Эрдэнэтуяа (зүүн талд) — ах, дүү хоёр"
+        }
+      ]
     },
     {
       "id": "bio_am_c6_sp",
@@ -1310,9 +1344,15 @@
       "role": "Гэргий",
       "gender": "f",
       "bio": "Ш. Гүнжид-ийн хань.",
-      "photo": "",
+      "photo": "img/enkhtur-gunjid/jargal_older.jpg",
       "spouse": "bio_am_c6",
-      "isCrossRef": true
+      "isCrossRef": true,
+      "gallery": [
+        {
+          "src": "img/enkhtur-gunjid/jargal.jpg",
+          "caption": "Залуу насны хар цагаан хөрөг"
+        }
+      ]
     },
     {
       "id": "bio_am_c7",
@@ -1361,9 +1401,15 @@
       "role": "9-р хүүхэд (Охин · Шаравт өргүүлсэн)",
       "gender": "f",
       "bio": "Б. Амаржаргал, Дарьсүрэн нарын хүүхэд. Н. Шарав, Н. Цэдэвт өргүүлсэн. Үр хойчийн дэлгэрэнгүйг 1-р салаа (Өргөмөл тал)-аас үзнэ үү.",
-      "photo": "",
+      "photo": "img/enkhtur-gunjid/erdenetuya.jpg",
       "parent": "bio_amarjargal",
-      "isCrossRef": true
+      "isCrossRef": true,
+      "gallery": [
+        {
+          "src": "img/enkhtur-gunjid/gunjid_erdenetuya_siblings.jpg",
+          "caption": "Ш. Гүнжид (баруун талд), Ш. Эрдэнэтуяа (зүүн талд) — ах, дүү хоёр"
+        }
+      ]
     },
     {
       "id": "bio_am_c9_sp",

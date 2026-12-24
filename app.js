@@ -454,7 +454,16 @@
     }).catch(function () { toast('Зургийг уншиж чадсангүй. Өөр зураг сонгоно уу.'); });
   });
   function refreshBioPhotoBtn() { var p = byId(curId); $('#bioPhoto').textContent = p && p.photo ? '📷 Зураг солих' : '📷 Зураг нэмэх'; }
-  var _showBio = showBio; showBio = function (id) { _showBio(id); refreshBioPhotoBtn(); };
+  var _showBio = showBio; showBio = function (id) {
+    _showBio(id); refreshBioPhotoBtn();
+    var g = $('#bioGallery'); if (!g) return;
+    var p = byId(id), gal = p && Array.isArray(p.gallery) ? p.gallery.filter(function (x) { return x && x.src; }) : [];
+    if (!gal.length) { g.hidden = true; g.innerHTML = ''; return; }
+    g.hidden = false;
+    g.innerHTML = '<h4>📷 Бусад зураг</h4><div class="bg-grid">' + gal.map(function (x) {
+      return '<figure><a href="' + esc(x.src) + '" target="_blank" rel="noopener"><img src="' + esc(x.src) + '" alt="" loading="lazy"></a>' + (x.caption ? '<figcaption>' + esc(x.caption) + '</figcaption>' : '') + '</figure>';
+    }).join('') + '</div>';
+  };
 
   /* ---------- хуулбар (нөөц файл) ---------- */
   function backupName() { var d = new Date(), z = function (n) { return (n < 10 ? '0' : '') + n; }; return 'urgiin-mod-' + SLUG + '-huulbar-' + d.getFullYear() + z(d.getMonth() + 1) + z(d.getDate()) + '.json'; }
@@ -556,7 +565,7 @@ exportBackup();
     var dv = Number(d && d.dataVersion) || 1, sv = Number(saved && saved.dataVersion) || 1;
     if (!saved || !Array.isArray(saved.people) || !(dv > sv)) return false;
     var clone = function (v) { return JSON.parse(JSON.stringify(v)); };
-    ['clan', 'kicker', 'title', 'introTitle', 'introSubtitle', 'legendTitle', 'legend', 'source', 'stats', 'labels'].forEach(function (k) {
+    ['clan', 'kicker', 'title', 'introTitle', 'introSubtitle', 'legendTitle', 'legend', 'source', 'stats', 'labels', 'countMode'].forEach(function (k) {
       if (d[k] != null) saved[k] = clone(d[k]);
     });
     var byIdSaved = {}, byIdBase = {};
@@ -566,11 +575,11 @@ exportBackup();
     (d.people || []).forEach(function (bp) {
       var sp = byIdSaved[bp.id];
       if (!sp) { saved.people.push(clone(bp)); return; }
-      ['name', 'clan', 'ovog', 'bio', 'note', 'birth', 'death', 'zodiac', 'born', 'died', 'years', 'role', 'gender', 'parent', 'spouse'].forEach(function (k) {
+      ['name', 'clan', 'ovog', 'bio', 'note', 'birth', 'death', 'zodiac', 'born', 'died', 'years', 'role', 'gender', 'parent', 'spouse', 'isHub', 'isCrossRef', 'branchLabel', 'gallery'].forEach(function (k) {
         if (bp[k] != null) sp[k] = clone(bp[k]);
         else if (k === 'parent' || k === 'spouse') delete sp[k];
       });
-      if (!sp.photo && bp.photo) sp.photo = bp.photo; // хэрэглэгчийн оруулсан зургийг хөндөхгүй
+      if (bp.photo && (!sp.photo || (SLUG === 'enkhtur-gunjid' && sp.photo !== bp.photo && String(sp.photo).indexOf('data:') !== 0))) sp.photo = bp.photo; // хэрэглэгчийн оруулсан зургийг хөндөхгүй
     });
     saved.dataVersion = dv;
     return true;

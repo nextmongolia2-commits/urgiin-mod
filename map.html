@@ -435,7 +435,8 @@ body.um-wide-cards.narrow .couple.root-c { gap: 8px; }
     for (var gg = 1; gg <= maxDepth; gg++) {
       var bx = COL_X0 + (gg - 1) * COL_PITCH - (COL_PITCH - CARD_W) / 2;
       nodesHtml.push('<div class="gen-band' + (gg % 2 === 0 ? ' alt' : '') + '" style="left:' + bx + 'px;width:' + COL_PITCH + 'px;height:' + worldH + 'px"></div>');
-      stickyHtml.push('<div class="gh" data-wx="' + (COL_X0 + (gg - 1) * COL_PITCH + CARD_W / 2) + '">' + gg + '-р үе</div>');
+      var hubCol = (genRows[gg] || []).length > 0 && (genRows[gg] || []).every(function (id) { return byId[id] && byId[id].isHub; });
+      stickyHtml.push('<div class="gh" data-wx="' + (COL_X0 + (gg - 1) * COL_PITCH + CARD_W / 2) + '">' + (hubCol ? '' : gg + '-р үе') + '</div>');
     }
     Object.values(layoutMap).forEach(function (n) {
       var p = byId[n.id];
@@ -444,7 +445,7 @@ body.um-wide-cards.narrow .couple.root-c { gap: 8px; }
       var sps = spouseNames(p), syr = spouseYears(p);
       var spPhoto = ((spouseOf[p.id] || []).filter(function (x) { return x && x.photo && x.spouse === p.id; })[0] || {}).photo || '';
       var h = '<div class="couple' + (isRoot ? ' root-c' : '') + (isCust ? ' cust' : '') + (n.kids.length && !isRoot ? ' hask' : '') + '" data-cid="' + esc(p.id) + '" style="left:' + n.x + 'px;top:' + n.y.toFixed(1) + 'px;width:' + n.w + 'px;height:' + n.h + 'px;">';
-      if (isRoot && !sideIds[p.id]) h += '<span class="rtag">1-Р ҮЕ · ҮНДСЭН ӨВӨГ</span>';
+      if (isRoot && !sideIds[p.id]) h += '<span class="rtag">' + (p.isHub ? 'ХОЁР САЛАА' : '1-Р ҮЕ · ҮНДСЭН ӨВӨГ') + '</span>';
       if (p.photo) h += '<img class="c-photo" src="' + esc(p.photo) + '" alt="" loading="lazy">';
       h += '<div class="c-body"><div class="c-line"><span class="' + (fem ? 'df' : 'dm') + '">' + (fem ? '●' : '■') + '</span><span class="c-nm">' + (isCust ? '★ ' : '') + esc(shortName(p.name)) + '</span>' + (p.years ? '<span class="c-yr">· ' + esc(p.years) + '</span>' : '') + '</div>';
       if (sps) h += '<div class="c-line c-sp"><span class="heart">♥</span>' + (spPhoto ? '<img class="c-photo sp" src="' + esc(spPhoto) + '" alt="" loading="lazy">' : '') + '<span>' + esc(sps) + '</span>' + (syr ? '<span class="c-yr">· ' + esc(syr) + '</span>' : '') + '</div>';
@@ -468,7 +469,7 @@ body.um-wide-cards.narrow .couple.root-c { gap: 8px; }
     var badgeCountStr = fam.countMode === 'uniquePeople'
       ? ((fam.people || []).filter(function (p) { return !p.isHub && !p.isCrossRef; }).length + ' гишүүн')
       : (bloodCnt + ' гишүүн + ' + spCnt + ' хань');
-    document.getElementById('titleBadge').innerHTML = '<b>' + (fam.clan ? esc(fam.clan) + ' · ' : '') + esc(fam.title || 'Ургийн мод') + '</b> · ' + badgeCountStr + ' · ' + maxDepth + ' үе';
+    document.getElementById('titleBadge').innerHTML = '<b>' + (fam.clan && fam.clan !== (fam.title || 'Ургийн мод') ? esc(fam.clan) + ' · ' : '') + esc(fam.title || 'Ургийн мод') + '</b> · ' + badgeCountStr + ' · ' + ((fam.people || []).some(function (p) { return p.isHub; }) ? (maxDepth - 1) : maxDepth) + ' үе';
   }
 
   function clearHighlight() {
@@ -502,7 +503,7 @@ body.um-wide-cards.narrow .couple.root-c { gap: 8px; }
     var sps = spouseNames(b);
     var kCnt = (layoutMap[b.id] && layoutMap[b.id].kids.length) || 0;
     document.getElementById('infoCrumbs').textContent = chain.map(function (x) { return shortName(x.name); }).join(' › ');
-    document.getElementById('infoTitle').textContent = shortName(p.name) + (p.years ? ' · ' + p.years : '') + ' (' + chain.length + '-р үе)';
+    document.getElementById('infoTitle').textContent = shortName(p.name) + (p.years ? ' · ' + p.years : '') + ' (' + (p.isHub ? 'Салаа' : ((chain.filter(function (x) { return !x.isHub; }).length || 1) + '-р үе')) + ')';
     var meta = [];
     if (sps && p.id === b.id) meta.push('♥ Хань: ' + sps);
     if (p.id !== b.id) meta.push('♥ Хань: ' + shortName(b.name));
@@ -629,7 +630,7 @@ body.um-wide-cards.narrow .couple.root-c { gap: 8px; }
     var dv = Number(d && d.dataVersion) || 1, sv = Number(saved && saved.dataVersion) || 1;
     if (!saved || !Array.isArray(saved.people) || !(dv > sv)) return false;
     var clone = function (v) { return JSON.parse(JSON.stringify(v)); };
-    ['clan', 'kicker', 'title', 'introTitle', 'introSubtitle', 'legendTitle', 'legend', 'source', 'stats', 'labels'].forEach(function (k) {
+    ['clan', 'kicker', 'title', 'introTitle', 'introSubtitle', 'legendTitle', 'legend', 'source', 'stats', 'labels', 'countMode'].forEach(function (k) {
       if (d[k] != null) saved[k] = clone(d[k]);
     });
     var byIdSaved = {};
@@ -637,10 +638,10 @@ body.um-wide-cards.narrow .couple.root-c { gap: 8px; }
     (d.people || []).forEach(function (bp) {
       var sp = byIdSaved[bp.id];
       if (!sp) return; // хэрэглэгчийн устгасан хүнийг буцааж нэмэхгүй
-      ['name', 'clan', 'ovog', 'bio', 'note', 'birth', 'death', 'zodiac', 'born', 'died', 'years', 'role'].forEach(function (k) {
+      ['name', 'clan', 'ovog', 'bio', 'note', 'birth', 'death', 'zodiac', 'born', 'died', 'years', 'role', 'isHub', 'isCrossRef', 'branchLabel', 'gallery'].forEach(function (k) {
         if (bp[k] != null) sp[k] = clone(bp[k]);
       });
-      if (!sp.photo && bp.photo) sp.photo = bp.photo; // хэрэглэгчийн оруулсан зургийг хөндөхгүй
+      if (bp.photo && (!sp.photo || (SLUG === 'enkhtur-gunjid' && sp.photo !== bp.photo && String(sp.photo).indexOf('data:') !== 0))) sp.photo = bp.photo; // хэрэглэгчийн оруулсан зургийг хөндөхгүй
     });
     saved.dataVersion = dv;
     return true;

@@ -122,7 +122,7 @@
     // Bloodline person card
     h += '<button type="button" class="um-pnode' + (isCust ? ' cust' : '') + '" data-pid="' + esc(p.id) + '">' +
       umAv(p) +
-      '<span class="um-p-gen">' + depth + '-р үе' + (isCust ? ' · ★' : '') + '</span>' +
+      '<span class="um-p-gen">' + (p.isHub ? (isRoot ? 'Хоёр салаа' : 'Салаа') : genOf(p.id) + '-р үе') + (isCust ? ' · ★' : '') + '</span>' +
       '<span class="um-p-nm">' + (isRoot ? '' : genderDot(p)) + esc(shortName(p.name)) + '</span>' +
       (p.years ? '<span class="um-p-yr">' + esc(p.years) + '</span>' : '') +
     '</button>';
@@ -384,10 +384,10 @@
     var h = '<div class="um-kpi-grid">' +
       '<div class="um-kpi"><b>' + (isUniqueMode ? realPeople.length : blood.length) + '</b><span>' + (isUniqueMode ? 'Нийт гишүүн' : 'Удмын гишүүн') + '</span></div>' +
       '<div class="um-kpi"><b>' + spouses.length + '</b><span>Гэр бүлийн хань</span></div>' +
-      '<div class="um-kpi"><b>' + maxGen + ' үе</b><span>Нийт үе</span></div>' +
+      '<div class="um-kpi"><b>' + ((fam.people || []).some(function (p) { return p.isHub; }) ? Object.keys(genCounts).filter(function (k) { return genCounts[k] > 0; }).length : maxGen) + ' үе</b><span>Нийт үе</span></div>' +
       '<div class="um-kpi"><b>' + esc(yrRange) + '</b><span>Оны хүрээ</span></div></div>' +
       '<div class="um-sec-h">Үеийн тархалт</div><div class="um-bars">';
-    for (var g = 1; g <= maxGen; g++) {
+    for (var g = ((fam.people || []).some(function (p) { return p.isHub; }) ? 2 : 1); g <= maxGen; g++) {
       var cnt = genCounts[g] || 0, pct = Math.max(4, Math.round((cnt / maxGVal) * 100));
       h += '<div class="um-bar-row"><span>' + g + '-р үе</span><div class="um-bar-track"><div class="um-bar-fill" style="width:' + pct + '%"></div></div><b>' + cnt + '</b></div>';
     }
@@ -470,11 +470,12 @@
 
     // Page 2: Directory
     var genPills = '<button type="button" class="um-pill on" data-dgen="all">Бүх үе</button>';
-    for (var g = 1; g <= maxGen; g++) genPills += '<button type="button" class="um-pill" data-dgen="' + g + '">' + g + '-р үе</button>';
+    var minGen = (fam.people || []).some(function (p) { return p.isHub; }) ? blood.filter(function (p) { return !p.isHub; }).reduce(function (m, p) { return Math.min(m, genOf(p.id)); }, maxGen) : 1;
+    for (var g = minGen; g <= maxGen; g++) genPills += '<button type="button" class="um-pill" data-dgen="' + g + '">' + g + '-р үе</button>';
     var brPills = '';
     if (topBranches.length > 1) {
       brPills = '<div class="um-pill-row"><span class="um-pill-lbl">Салбар:</span><button type="button" class="um-pill on" data-dbr="all">Бүгд</button>' +
-        topBranches.map(function (b) { return '<button type="button" class="um-pill" data-dbr="' + esc(b.id) + '">' + esc(mnGenitive(b.name)) + ' салбар</button>'; }).join('') + '</div>';
+        topBranches.map(function (b) { return '<button type="button" class="um-pill" data-dbr="' + esc(b.id) + '">' + esc(b.branchLabel || (mnGenitive(b.name) + ' салбар')) + '</button>'; }).join('') + '</div>';
     }
     var dir = document.createElement('section');
     dir.id = 'umDirPage';

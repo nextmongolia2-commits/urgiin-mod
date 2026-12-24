@@ -399,3 +399,11 @@ body.um-imperial-vip .intro-mscript {
 @media (prefers-reduced-motion: reduce) {
   body.um-imperial-vip .intro-crest { animation: none; }
 }
+
+/* Нэмэлт зургийн цомог (зөвхөн gallery талбартай хүнд харагдана) */
+.bio-gallery { margin: 4px 0 14px; }
+.bio-gallery h4 { margin: 0 0 8px; font-size: 14px; color: #E6C46A; letter-spacing: .5px; }
+.bio-gallery .bg-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+.bio-gallery figure { margin: 0; width: calc(50% - 5px); }
+.bio-gallery img { width: 100%; height: auto; border-radius: 10px; border: 1px solid rgba(230,196,106,.45); display: block; cursor: zoom-in; }
+.bio-gallery figcaption { font-size: 12px; color: #CBB286; margin-top: 4px; line-height: 1.35; }
