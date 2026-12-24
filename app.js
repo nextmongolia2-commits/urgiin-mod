@@ -559,13 +559,16 @@ exportBackup();
     ['clan', 'kicker', 'title', 'introTitle', 'introSubtitle', 'legendTitle', 'legend', 'source', 'stats', 'labels'].forEach(function (k) {
       if (d[k] != null) saved[k] = clone(d[k]);
     });
-    var byIdSaved = {};
+    var byIdSaved = {}, byIdBase = {};
     saved.people.forEach(function (p) { if (p && p.id != null) byIdSaved[p.id] = p; });
+    (d.people || []).forEach(function (bp) { if (bp && bp.id != null) byIdBase[bp.id] = bp; });
+    saved.people = saved.people.filter(function (p) { return p && (p.umAdded || byIdBase[p.id]); });
     (d.people || []).forEach(function (bp) {
       var sp = byIdSaved[bp.id];
-      if (!sp) return; // хэрэглэгчийн устгасан хүнийг буцааж нэмэхгүй
-      ['name', 'clan', 'ovog', 'bio', 'note', 'birth', 'death', 'zodiac', 'born', 'died', 'years', 'role'].forEach(function (k) {
+      if (!sp) { saved.people.push(clone(bp)); return; }
+      ['name', 'clan', 'ovog', 'bio', 'note', 'birth', 'death', 'zodiac', 'born', 'died', 'years', 'role', 'gender', 'parent', 'spouse'].forEach(function (k) {
         if (bp[k] != null) sp[k] = clone(bp[k]);
+        else if (k === 'parent' || k === 'spouse') delete sp[k];
       });
       if (!sp.photo && bp.photo) sp.photo = bp.photo; // хэрэглэгчийн оруулсан зургийг хөндөхгүй
     });
