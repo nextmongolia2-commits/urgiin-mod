@@ -9,8 +9,8 @@
 <link rel="preload" href="fonts/CormorantGaramond-700-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="icon" href="art/ulzii.svg" type="image/svg+xml">
 <link rel="stylesheet" href="fonts.css">
-<link rel="stylesheet" href="style.css?v=5">
-<link rel="stylesheet" href="features.css">
+<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="features.css?v=7">
 <link rel="stylesheet" href="vip-gate-v2.css?v=1">
 <link rel="stylesheet" href="vip-gate-sharaid.css?v=1">
 </head>
@@ -92,7 +92,7 @@
     <button class="x" data-close type="button" aria-label="Хаах">×</button>
     <div class="bio-head">
       <div class="avatar xl" id="bioAv"></div>
-      <div><h3 id="bioName"></h3><p class="yrs" id="bioYears"></p><p class="role" id="bioRole"></p></div>
+      <div><h3 id="bioName"></h3><p class="yrs" id="bioYears"></p><p class="role" id="bioRole"></p><p class="bio-gender" id="bioGender" hidden></p></div>
     </div>
     <p class="bio-text" id="bioText"></p>
     <div class="bio-gallery" id="bioGallery" hidden></div>
@@ -103,7 +103,7 @@
       <button class="btn" id="bioAddChild" type="button">➕ Хүүхэд нэмэх</button>
       <button class="btn" id="bioAddSpouse" type="button">💍 Хань нэмэх</button>
       <button class="btn ghost" id="bioEdit" type="button">✏️ Засах</button>
-      <button class="btn ghost edit-only" id="bioAddParent" type="button">＋ Эцэг нэмэх</button>
+      <button class="btn" id="bioAddParent" type="button">＋ Эцэг / эх нэмэх</button>
     </div>
     <button class="btn ghost view-only" id="bioToEdit" type="button" hidden>✎ Энэ хүнийг засах</button>
   </div>
@@ -114,6 +114,7 @@
   <div class="scrim" data-close></div>
   <form class="panel form" id="pForm" role="dialog" aria-modal="true" aria-labelledby="formTitle" autocomplete="off">
     <button class="x" data-close type="button" aria-label="Хаах">×</button>
+    <div class="form-scroll">
     <h3 id="formTitle">Хүн нэмэх</h3>
     <div class="photo-row">
       <div class="avatar xl" id="fAv"></div>
@@ -124,12 +125,18 @@
       </div>
     </div>
     <label>Нэр <b>*</b><input id="fName" required maxlength="60" placeholder="Жишээ нь: Дорж"></label>
-    <label>Хүйс
-      <select id="fGender"><option value="">— сонгох —</option><option value="m">Эрэгтэй</option><option value="f">Эмэгтэй</option></select>
-    </label>
+    <div class="g-field">
+      <span class="g-lbl" id="fGenderLbl">Хүйс</span>
+      <div class="g-seg" id="fGenderSeg" role="radiogroup" aria-labelledby="fGenderLbl">
+        <button type="button" class="g-opt" role="radio" aria-checked="false" data-g="m"><span class="um-gbadge g-m" aria-hidden="true">♂</span> Эрэгтэй</button>
+        <button type="button" class="g-opt" role="radio" aria-checked="false" data-g="f"><span class="um-gbadge g-f" aria-hidden="true">♀</span> Эмэгтэй</button>
+        <button type="button" class="g-opt g-none" role="radio" aria-checked="true" data-g="">Мэдэхгүй</button>
+      </div>
+      <select id="fGender" hidden aria-hidden="true" tabindex="-1"><option value="">— сонгох —</option><option value="m">Эрэгтэй</option><option value="f">Эмэгтэй</option></select>
+    </div>
     <label>Он <input id="fYears" maxlength="30" placeholder="Жишээ нь: 1950 – 2020"></label>
-    <label>Хэн бэ (товч) <input id="fRole" maxlength="60" placeholder="Жишээ нь: Ууган хүү, багш"></label>
-    <label>Холбоо
+    <label>Хэн болох (товч тайлбар) <input id="fRole" maxlength="60" placeholder="Жишээ нь: Ууган хүү, багш"></label>
+    <label>Хэний хэн болох вэ?
       <select id="fRel">
         <option value="child">Хүүхэд нь</option>
         <option value="spouse">Эхнэр / нөхөр нь</option>
@@ -137,8 +144,9 @@
         <option value="sibling">Ах, эгч, дүү нь</option>
       </select>
     </label>
-    <label>Хэний? <select id="fLink"></select></label>
+    <label>Хэнтэй холбоотой вэ? <select id="fLink"></select></label>
     <label>Товч намтар <textarea id="fBio" rows="4" maxlength="600" placeholder="Хаана төрсөн, юу хийдэг байсан, дурсамж..."></textarea></label>
+    </div>
     <div class="form-actions">
       <button class="btn big gold" type="submit">✓ Хадгалах</button>
       <button class="btn ghost danger" id="fDel" type="button">🗑 Устгах</button>
@@ -192,8 +200,8 @@
 </div>
 
 <script src="storage.js?v=3"></script>
-<script src="app.js?v=5"></script>
-<script src="features.js?v=6"></script>
+<script src="app.js?v=6"></script>
+<script src="features.js?v=7"></script>
 <script src="vip-gate-v2.js?v=1"></script>
 <script src="vip-gate-sharaid.js?v=1"></script>
 </body>

@@ -471,3 +471,239 @@ html.um-crop-open, html.um-crop-open body { overflow: hidden; }
 @media (max-height: 700px) {
   .um-crop-stage { width: min(100%, 42vh); }
 }
+
+/* =====================================================================
+   2026-12-26 · Эр / Эм ялгалт + худалдан авагчийн UX сайжруулалт
+   Өнгө: эрэгтэй — дулаан алт + бүдэг хөхөвтөр ган өнгө; эмэгтэй — сарнай алт / бүдэг хүрэн улаан;
+   тодорхойгүй — цэвэр алт. Хурц цэнхэр/ягаан хэрэглээгүй.
+   ===================================================================== */
+:root {
+  --gm-accent: #8FA6C4;   /* эрэгтэй: бүдэг ган хөх */
+  --gm-line: #C9B27A;
+  --gf-accent: #C98A86;   /* эмэгтэй: сарнай алт */
+  --gf-deep: #7A3B45;     /* эмэгтэй: бүдэг хүрэн улаан */
+}
+
+/* --- Тэмдэг ♂ / ♀ --- */
+.um-gbadge {
+  display: inline-grid; place-items: center; flex: 0 0 auto;
+  width: 17px; height: 17px; border-radius: 50%;
+  font-family: "Noto Serif", "DejaVu Sans", serif; font-style: normal; font-weight: 700;
+  font-size: 12px; line-height: 1; letter-spacing: 0; text-transform: none;
+  vertical-align: -3px; margin-right: 4px;
+  border: 1px solid transparent;
+}
+.um-gbadge.g-m { color: #EAF0F8; background: linear-gradient(180deg, #4E6586, #344866); border-color: #B9C7DA; box-shadow: 0 0 0 1px rgba(201,178,122,.55); }
+.um-gbadge.g-f { color: #FBEDEA; background: linear-gradient(180deg, #8E4A55, #642F39); border-color: #E2B1A6; box-shadow: 0 0 0 1px rgba(226,177,166,.45); }
+.um-gbadge.g-u { background: transparent; border: 1px dashed rgba(217,178,106,.8); }
+.um-gbadge.lg { width: 22px; height: 22px; font-size: 15px; margin-right: 7px; vertical-align: -4px; }
+.card .nm .um-gbadge { width: 16px; height: 16px; font-size: 11px; }
+.card.sm .nm .um-gbadge { width: 14px; height: 14px; font-size: 10px; margin-right: 3px; }
+.chip .um-gbadge, .sibs .um-gbadge, .rels .um-gbadge { width: 15px; height: 15px; font-size: 10.5px; margin-right: 3px; }
+
+/* --- Тайлбар (legend) --- */
+.um-glegend {
+  position: absolute; left: 14px; top: 12px; z-index: 20;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px;
+  padding: 6px 12px; border-radius: 999px;
+  background: rgba(11, 20, 36, 0.9); border: 1px solid rgba(217, 173, 96, 0.42);
+  color: #F1E2C2; font-size: 12.5px; line-height: 1.2;
+  box-shadow: 0 6px 18px rgba(0,0,0,.35);
+}
+.um-glegend-t { color: #D9AD60; font-weight: 700; }
+.um-glegend-i { display: inline-flex; align-items: center; white-space: nowrap; }
+.um-glegend-i .um-gbadge { margin-right: 5px; }
+#umDirPage .um-glegend { position: static; display: inline-flex; margin-top: 12px; background: rgba(11, 20, 36, 0.55); }
+
+/* --- Модны картууд: зүүн талын нарийн өнгөт зурвас + хүрээ --- */
+.um-pnode { position: relative; }
+.um-pnode.g-m { border-color: rgba(160, 180, 208, 0.55); box-shadow: inset 3px 0 0 var(--gm-accent); }
+.um-pnode.g-f {
+  border-color: rgba(214, 150, 146, 0.55);
+  box-shadow: inset 3px 0 0 var(--gf-accent);
+  background: linear-gradient(180deg, rgba(58, 36, 56, 0.94), rgba(34, 22, 36, 0.97));
+}
+.um-pnode.g-m { background: linear-gradient(180deg, rgba(28, 46, 78, 0.96), rgba(16, 30, 54, 0.98)); }
+.um-pnode.sp.g-m { background: linear-gradient(180deg, rgba(30, 44, 70, 0.94), rgba(18, 28, 48, 0.97)); }
+.um-pnode.g-u { box-shadow: inset 3px 0 0 rgba(217, 173, 96, 0.55); }
+.um-pnode.cust { box-shadow: inset 3px 0 0 #F7E1A0; }
+.um-couple.root-c .um-pnode.g-m { box-shadow: inset 0 -3px 0 rgba(62, 84, 116, 0.75); background: transparent; border: 0; }
+.um-couple.root-c .um-pnode.g-f { box-shadow: inset 0 -3px 0 rgba(122, 59, 69, 0.8); background: transparent; border: 0; }
+.um-couple.root-c .um-pnode.g-u { box-shadow: none; }
+.um-pnode.found {
+  outline: 3px solid #FFE7A3; outline-offset: 2px;
+  animation: umFoundPulse 1.1s ease-in-out 3;
+}
+@keyframes umFoundPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 231, 163, 0.0), inset 3px 0 0 rgba(255,231,163,.9); }
+  50% { box-shadow: 0 0 0 8px rgba(255, 231, 163, 0.35), 0 0 26px rgba(255, 220, 130, 0.8); }
+}
+.um-p-nm { white-space: normal; max-width: 100%; justify-content: center; }
+.um-p-nt { overflow-wrap: anywhere; text-align: center; min-width: 0; }
+.um-p-nm .um-gbadge { margin-right: 3px; vertical-align: 0; align-self: center; }
+
+/* --- Зураггүй үеийн дүрс --- */
+.um-av-ph {
+  display: inline-grid; place-items: center; overflow: hidden;
+  background: radial-gradient(circle at 35% 30%, #3a2a1a, #1a1008);
+}
+.um-av-ph .um-sil { width: 78%; height: 78%; display: block; }
+.um-sil { fill: #E2BE74; }
+.um-av-ph.g-m { border-color: #A9BAD2; background: radial-gradient(circle at 35% 30%, #2c3c58, #141d2e); }
+.um-av-ph.g-m .um-sil { fill: #D8C28E; }
+.um-av-ph.g-f { border-color: #E0AEA4; background: radial-gradient(circle at 35% 30%, #5a3440, #2a1720); }
+.um-av-ph.g-f .um-sil { fill: #F0C9B8; }
+.um-couple.root-c .um-av-ph { background: radial-gradient(circle at 35% 30%, #6b4a1c, #3a260c); }
+.um-couple.root-c .um-av-ph .um-sil { fill: #F6DC9A; }
+.um-av.sm.um-av-ph { padding: 0; }
+
+.avatar .um-sil { width: 74%; height: 74%; }
+.avatar.g-m { border-color: #A9BAD2; }
+.avatar.g-f { border-color: #DDA79E; background: radial-gradient(circle at 35% 30%, #7a4a50, #3b2026); }
+.avatar.g-f .um-sil { fill: #F3CFC2; }
+
+/* --- Хуучин (засах горим) картууд --- */
+.card.g-m { box-shadow: 0 6px 18px rgba(0,0,0,.35), inset 4px 0 0 var(--gm-accent), inset 0 0 0 1px rgba(255,255,255,.6); }
+.card.g-f { box-shadow: 0 6px 18px rgba(0,0,0,.35), inset 4px 0 0 var(--gf-accent), inset 0 0 0 1px rgba(255,255,255,.6); background: linear-gradient(180deg, #fdf1ea 0%, #f4dfd2 100%); }
+.card.sm.g-m { box-shadow: inset 3px 0 0 var(--gm-accent), inset 0 0 0 1px rgba(160,180,208,.45); }
+.card.sm.g-f { box-shadow: inset 3px 0 0 var(--gf-accent), inset 0 0 0 1px rgba(214,150,146,.45); background: rgba(78, 40, 46, .62); }
+.br.d1 > .card.g-m { box-shadow: 0 6px 18px rgba(0,0,0,.35), inset 0 -4px 0 var(--gm-accent), inset 0 0 0 1px rgba(255,255,255,.6); }
+.br.d1 > .card.g-f { box-shadow: 0 6px 18px rgba(0,0,0,.35), inset 0 -4px 0 var(--gf-accent), inset 0 0 0 1px rgba(255,255,255,.6); }
+
+/* --- Хүний дэлгэрэнгүй (намтар) --- */
+.bio-gender { display: inline-flex; align-items: center; gap: 2px; margin-top: 6px; padding: 3px 10px 3px 6px; border-radius: 999px; font-size: 13.5px; font-weight: 700; }
+.bio-gender[hidden] { display: none; }
+.bio-gender.g-m { color: #2c3c58; background: rgba(143, 166, 196, 0.28); border: 1px solid rgba(78, 101, 134, 0.45); }
+.bio-gender.g-f { color: #642F39; background: rgba(201, 138, 134, 0.24); border: 1px solid rgba(142, 74, 85, 0.4); }
+.bio-head.g-m .avatar { box-shadow: 0 0 0 3px rgba(143,166,196,.55); }
+.bio-head.g-f .avatar { box-shadow: 0 0 0 3px rgba(201,138,134,.55); }
+
+/* --- Лавлах --- */
+.um-hh-parent .um-gbadge, .um-hh-spouse .um-gbadge, .um-kid-chip .um-gbadge { vertical-align: -2px; }
+.um-kid-chip.g-m { border-left: 3px solid var(--gm-accent); }
+.um-kid-chip.g-f { border-left: 3px solid var(--gf-accent); }
+.um-hh-parent.g-f .um-av, .um-hh-spouse.g-f .um-av, .um-kid-chip.g-f .um-av { border-color: #E0AEA4; }
+.um-hh-parent.g-m .um-av, .um-hh-spouse.g-m .um-av, .um-kid-chip.g-m .um-av { border-color: #A9BAD2; }
+.um-kid-chip { min-height: 40px; }
+.um-hh-parent, .um-hh-spouse { min-height: 44px; }
+.um-tree-jump { min-height: 44px; padding: 8px 10px; }
+.um-empty p { color: #E8D7B8; font-size: 15px; line-height: 1.5; }
+
+/* --- Хайлтын үр дүн --- */
+.um-res-head { padding: 7px 14px; font-size: 12px; color: #D9AD60; background: rgba(217,173,96,.08); border-bottom: 1px solid rgba(217,173,96,.14); }
+.um-res-item { min-height: 52px; }
+.um-res-tx { flex: 1 1 auto; min-width: 0; }
+.um-res-nm { display: flex; align-items: center; }
+.um-res-nm .um-gbadge { vertical-align: 0; }
+.um-res-go { color: #D9AD60; font-size: 22px; line-height: 1; }
+.um-res-item.g-m { box-shadow: inset 3px 0 0 var(--gm-accent); }
+.um-res-item.g-f { box-shadow: inset 3px 0 0 var(--gf-accent); }
+.um-search::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+.um-search-clear { width: 36px; height: 36px; }
+
+/* --- Маягт: хүйс сонгох 1 товшилтын товчнууд --- */
+.g-field { margin-top: 12px; }
+.g-lbl { display: block; font-weight: 700; font-size: 15px; color: #4a2d17; }
+.g-seg {
+  display: grid; grid-template-columns: 1fr 1fr 0.8fr; gap: 6px; margin-top: 6px;
+  padding: 5px; border-radius: 14px; background: rgba(74, 45, 23, 0.08); border: 1.5px solid rgba(74,45,23,.22);
+}
+.g-opt {
+  min-height: 48px; border-radius: 10px; border: 1.5px solid transparent; cursor: pointer;
+  font: inherit; font-weight: 700; font-size: 16px; color: #4a2d17; background: #fffaf0;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 6px 8px;
+}
+.g-opt .um-gbadge { margin-right: 2px; vertical-align: 0; }
+.g-opt.on { color: #fff8ea; box-shadow: 0 3px 10px rgba(0,0,0,.22); }
+.g-opt[data-g="m"].on { background: linear-gradient(180deg, #4E6586, #344866); border-color: #B9C7DA; }
+.g-opt[data-g="f"].on { background: linear-gradient(180deg, #8E4A55, #642F39); border-color: #E2B1A6; }
+.g-opt.g-none { font-weight: 600; font-size: 14.5px; color: #6d5236; }
+.g-opt.g-none.on { background: linear-gradient(180deg, #f6dc9c, #d5a651); color: #2b170a; border-color: #b8873c; }
+.g-opt:focus-visible { outline: 3px solid rgba(184,135,60,.6); outline-offset: 1px; }
+
+/* --- Маягтын «Хадгалах» товчийг үргэлж доор нь харагдуулах --- */
+#formModal .panel, #legendModal .panel { display: flex; flex-direction: column; }
+#formModal .form-actions, #legendModal .form-actions {
+  position: sticky; bottom: 0; z-index: 3;
+  margin: 18px -18px calc(-1 * max(20px, env(safe-area-inset-bottom)));
+  padding: 12px 18px max(14px, env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, rgba(240, 223, 189, 0), #f0dfbd 28%);
+}
+#formModal .form-actions .btn, #legendModal .form-actions .btn { min-height: 54px; font-size: 18px; }
+.sheet-modal { top: var(--vvtop, 0px); bottom: auto; height: var(--vvh, 100%); }
+.panel { max-height: min(92vh, calc(var(--vvh, 100vh) - 12px)); }
+
+/* --- Доод давхардсан самбар: хэрэгслүүд дээр аль хэдийн байгаа тул нуух --- */
+body.um-features .bar { display: none; }
+body.um-features .sheet { padding-bottom: 40px; }
+body.um-features.um-dir-mode .sheet { padding-bottom: 40px; }
+
+/* --- Товчнуудын хүрэлцэх хэмжээ --- */
+.um-tbtn, .um-map-cta { min-height: 42px; }
+.um-pill { min-height: 40px; }
+.um-hud button { min-width: 42px; min-height: 42px; font-size: 16px; }
+.um-hud #umZfit { font-size: 13px; padding: 6px 12px; }
+.um-kbtn { min-height: 30px; padding: 5px 12px; }
+.um-close { width: 44px; height: 44px; }
+.um-tab { min-height: 48px; }
+
+@media (max-width: 720px) {
+  .um-search { font-size: 16px; min-height: 46px; }
+  .um-tbtn, .um-map-cta { min-height: 44px; font-size: 13.5px; }
+  .um-pill { min-height: 42px; }
+  .um-tree-vp { padding-top: 64px; }
+  .um-glegend { left: 10px; right: auto; top: auto; bottom: 10px; font-size: 12px; padding: 5px 10px; gap: 4px 10px; max-width: calc(100% - 20px); border-radius: 14px; }
+  .um-glegend-u { display: none; }
+  .um-hud { right: 8px; top: 8px; }
+  .um-kbtn { min-height: 32px; }
+  .bio-actions .btn { min-height: 50px; }
+}
+@media (max-width: 380px) {
+  .g-opt { font-size: 15px; padding: 6px 4px; }
+  .g-opt.g-none { font-size: 13.5px; }
+}
+.exporting .um-glegend { display: none !important; }
+
+
+/* 2026-12-26 · Тэмдэглэгээ + томруулах хэрэгслийг модны картуудын ГАДНА, дээд мөрөнд байрлуулав */
+.um-tree-bar {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px;
+  padding: 8px 12px;
+  background: rgba(8, 16, 30, 0.72);
+  border-bottom: 1px solid rgba(217, 173, 96, 0.32);
+}
+.um-tree-bar .um-glegend {
+  position: static; left: auto; right: auto; top: auto; bottom: auto;
+  background: transparent; border: 0; box-shadow: none; padding: 2px 2px; border-radius: 0;
+  max-width: 100%;
+}
+.um-tree-bar .um-hud {
+  position: static; right: auto; top: auto;
+  margin-left: auto; box-shadow: none; background: rgba(11, 20, 36, 0.6);
+}
+@media (max-width: 720px) {
+  .um-tree-vp { padding-top: 18px; }
+  .um-tree-bar { padding: 7px 8px; gap: 6px 8px; }
+  .um-tree-bar .um-glegend { left: auto; right: auto; top: auto; bottom: auto; font-size: 12px; padding: 2px; max-width: 100%; border-radius: 0; }
+  .um-tree-bar .um-hud { right: auto; top: auto; }
+}
+@media (max-width: 520px) {
+  .um-tree-bar { justify-content: center; }
+  .um-tree-bar .um-hud { margin-left: 0; }
+}
+
+/* Ээжийн талын модыг үндсэн модны ДООР байрлуулна (хажууд нь биш) — ингэснээр үндсэн мод голлоно */
+.um-tree-stage:has(> .um-side-root) { flex-direction: column; align-items: center; }
+
+/* Маягт: талбарууд тусдаа гүйнэ, «Хадгалах» нь доор нь давхардалгүй бэхлэгдэнэ */
+#formModal .panel { display: flex; flex-direction: column; overflow: hidden; padding-bottom: 0; }
+#formModal .form-scroll {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  -webkit-overflow-scrolling: touch; padding: 0 2px 14px; margin: 0 -2px;
+}
+#formModal .form-actions {
+  position: static; flex: 0 0 auto;
+  margin: 0 -18px 0;
+  padding: 12px 18px max(14px, env(safe-area-inset-bottom));
+  background: #f0dfbd; border-top: 1px solid rgba(74, 45, 23, 0.14);
+}

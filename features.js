@@ -55,15 +55,51 @@
     return 'үр';
   }
 
-  function genderDot(p) {
+  // Хүйс: app.js-ийн нэгдсэн танигчийг ашиглана (gender / sex / намтар), байхгүй бол саармаг.
+  function gOf(p) {
+    if (window.UMApp && window.UMApp.genderOf) return window.UMApp.genderOf(p);
+    if (!p) return '';
+    var g = String(p.gender || p.sex || '').toLowerCase();
+    if (g === 'm' || g === 'f') return g;
     var b = (p.bio || '').toLowerCase();
-    if (p.gender === 'f' || (!p.gender && b.indexOf('эмэгтэй') >= 0)) return '<span class="um-dot-f">●</span>';
-    return '<span class="um-dot-m">■</span>';
+    if (!p.gender && b.indexOf('эмэгтэй') >= 0) return 'f';
+    if (!p.gender && b.indexOf('эрэгтэй') >= 0) return 'm';
+    return '';
+  }
+  function gClass(p) { return 'g-' + (gOf(p) || 'u'); }
+  function genderDot(p) {
+    var g = gOf(p);
+    if (!g) return '';
+    var lab = g === 'm' ? 'Эрэгтэй' : 'Эмэгтэй';
+    return '<span class="um-gbadge g-' + g + '" role="img" aria-label="' + lab + '" title="' + lab + '">' + (g === 'm' ? '♂' : '♀') + '</span>';
+  }
+  function silhouette(g) {
+    if (window.UMApp && window.UMApp.silhouette) return window.UMApp.silhouette(g);
+    return '';
+  }
+  var GLEGEND = '<div class="um-glegend" aria-label="Хүйсийн тэмдэглэгээ"><span class="um-glegend-t">Тэмдэглэгээ:</span>' +
+    '<span class="um-glegend-i"><span class="um-gbadge g-m" aria-hidden="true">♂</span> Эрэгтэй</span>' +
+    '<span class="um-glegend-i"><span class="um-gbadge g-f" aria-hidden="true">♀</span> Эмэгтэй</span>' +
+    '<span class="um-glegend-i um-glegend-u"><span class="um-gbadge g-u" aria-hidden="true"></span> Хүйс нь оруулаагүй</span></div>';
+
+  // Зурагтай бол зураг, зураггүй бол хүйсээр ялгаатай дүрс (avatar)
+  function umAv(p, cls) {
+    if (!p) return '';
+    if (p.photo) return '<img class="um-av ' + (cls || '') + '" src="' + esc(p.photo) + '" alt="" loading="lazy">';
+    return '<span class="um-av um-av-ph ' + gClass(p) + ' ' + (cls || '') + '" aria-hidden="true">' + silhouette(gOf(p)) + '</span>';
   }
 
-  function umAv(p, cls) {
-    if (!p || !p.photo) return '';
-    return '<img class="um-av ' + (cls || '') + '" src="' + esc(p.photo) + '" alt="" loading="lazy">';
+  // Хайлтад уян хатан тааруулах: том/жижиг үсэг, зураас, зай, ё/е, й/и ялгааг үл тоомсорлоно
+  function normQ(s) {
+    return String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/й/g, 'и').replace(/[\-–—.'’]/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function matchQ(hay, q) {
+    var h = normQ(hay), n = normQ(q);
+    if (!n) return true;
+    if (h.indexOf(n) >= 0) return true;
+    var hc = h.replace(/ /g, ''), nc = n.replace(/ /g, '');
+    if (nc && hc.indexOf(nc) >= 0) return true;
+    return n.split(' ').every(function (t) { return h.indexOf(t) >= 0; });
   }
 
   function indexData(d) {
@@ -120,19 +156,19 @@
     var h = '<li data-bid="' + esc(p.id) + '" class="' + (defaultClosed ? 'closed' : '') + '">';
     h += '<div class="' + coupleCls + '" data-cid="' + esc(p.id) + '">';
     // Bloodline person card
-    h += '<button type="button" class="um-pnode' + (isCust ? ' cust' : '') + '" data-pid="' + esc(p.id) + '">' +
+    h += '<button type="button" class="um-pnode ' + gClass(p) + (isCust ? ' cust' : '') + '" data-pid="' + esc(p.id) + '">' +
       umAv(p) +
       '<span class="um-p-gen">' + (p.isHub ? (isRoot ? 'Хоёр салаа' : 'Салаа') : genOf(p.id) + '-р үе') + (isCust ? ' · ★' : '') + '</span>' +
-      '<span class="um-p-nm">' + (isRoot ? '' : genderDot(p)) + esc(shortName(p.name)) + '</span>' +
+      '<span class="um-p-nm">' + genderDot(p) + '<span class="um-p-nt">' + esc(shortName(p.name)) + '</span></span>' +
       (p.years ? '<span class="um-p-yr">' + esc(p.years) + '</span>' : '') +
     '</button>';
     // Side-by-side spouse(s) with ♥ connector
     sps.forEach(function (s) {
       h += '<span class="um-heart-bar" aria-hidden="true">♥</span>' +
-        '<button type="button" class="um-pnode sp" data-pid="' + esc(s.id) + '">' +
+        '<button type="button" class="um-pnode sp ' + gClass(s) + '" data-pid="' + esc(s.id) + '">' +
           umAv(s) +
           '<span class="um-p-gen">Хань</span>' +
-          '<span class="um-p-nm">' + esc(shortSpouseName(s.name)) + '</span>' +
+          '<span class="um-p-nm">' + genderDot(s) + '<span class="um-p-nt">' + esc(shortSpouseName(s.name)) + '</span></span>' +
           (s.years ? '<span class="um-p-yr">' + esc(s.years) + '</span>' : '') +
         '</button>';
     });
@@ -162,7 +198,7 @@
       html += '<div class="um-side-root"><div class="um-side-label">' + esc(sr.label || '') + '</div><ul class="um-ft um-ft-side">' + buildTreeLi(r2, 1) + '</ul></div>';
     });
     stage.innerHTML = html;
-    setTimeout(fitTree, 80);
+    setTimeout(initialView, 80);
   }
 
   function applyZoom(z) {
@@ -173,21 +209,53 @@
     if (pct) pct.textContent = Math.round(zoom * 100) + '%';
   }
 
+  // Зөвхөн үндсэн модны өргөн (ээжийн талын тусдаа модыг оруулахгүй).
+  function mainTreeWidth(ft) {
+    return ft.scrollWidth || ft.offsetWidth || 0;
+  }
+  function scrollToMain(mode) {
+    var vp = document.getElementById('umTreeVp');
+    var ft = document.querySelector('#umTreeStage > .um-ft');
+    if (!vp || !ft) return;
+    var vr = vp.getBoundingClientRect();
+    var target = ft;
+    if (mode === 'root') {
+      var rootCard = ft.querySelector('.um-couple') || ft.querySelector('.um-pnode');
+      if (rootCard) target = rootCard;
+    }
+    var tr = target.getBoundingClientRect();
+    vp.scrollLeft += (tr.left + tr.width / 2) - (vr.left + vr.width / 2);
+    vp.scrollTop = 0;
+  }
   function fitTree() {
     var vp = document.getElementById('umTreeVp');
     var ft = document.querySelector('#umTreeStage > .um-ft');
     if (!vp || !ft) return;
     applyZoom(1.0);
-    var cw = ft.scrollWidth, vw = vp.clientWidth - 48;
-    if (cw > vw && vw > 200) {
-      var fitZ = Math.max(0.45, Math.min(1.0, vw / cw));
+    var cw = mainTreeWidth(ft), vw = vp.clientWidth - 32;
+    if (cw > vw && vw > 160) {
+      var fitZ = Math.max(0.32, Math.min(1.0, vw / cw));
       applyZoom(fitZ);
     }
-    // Center horizontally
-    setTimeout(function () {
-      vp.scrollLeft = Math.max(0, (vp.scrollWidth - vp.clientWidth) / 2);
-      vp.scrollTop = 0;
-    }, 30);
+    setTimeout(function () { scrollToMain('tree'); }, 30);
+  }
+  // Эхний харагдац: үндсэн модыг багтаана; гар утсан дээр үндсэн язгуур картыг
+  // голлуулж, уншихад эвтэйхэн хэмжээгээр (хамгийн багадаа 85%) эхлүүлнэ.
+  function initialView() {
+    var vp = document.getElementById('umTreeVp');
+    var ft = document.querySelector('#umTreeStage > .um-ft');
+    if (!vp || !ft) return;
+    var mobile = window.matchMedia('(max-width: 520px)').matches;
+    applyZoom(1.0);
+    var cw = mainTreeWidth(ft), vw = vp.clientWidth - 32;
+    var fitZ = (cw > vw && vw > 160) ? Math.max(0.32, Math.min(1.0, vw / cw)) : 1;
+    if (mobile) {
+      applyZoom(Math.max(fitZ, 0.85));
+      setTimeout(function () { scrollToMain('root'); }, 30);
+    } else {
+      applyZoom(fitZ);
+      setTimeout(function () { scrollToMain('tree'); }, 30);
+    }
   }
 
   function centerNode(id) {
@@ -254,6 +322,9 @@
       var tc = document.querySelector('#umTreeStage .um-couple[data-cid="' + CSS.escape(b.id) + '"]');
       if (tc) tc.classList.add('target');
     }
+    document.querySelectorAll('#umTreeStage .um-pnode.found').forEach(function (el) { el.classList.remove('found'); });
+    var pn = document.querySelector('#umTreeStage .um-pnode[data-pid="' + CSS.escape(id) + '"]');
+    if (pn) { pn.classList.add('found'); setTimeout(function () { pn.classList.remove('found'); }, 4200); }
     if (scrollToTarget) {
       if (zoom < 0.78) applyZoom(0.92);
       setTimeout(function () { centerNode(id); }, 100);
@@ -292,15 +363,15 @@
       if (dirBranch !== 'all' && p.id !== fam.root && topBranchId(p.id) !== dirBranch) return false;
       if (q) {
         var ks = kidsOf[p.id] || [], sps = spouseOf[p.id] || [];
-        var hay = [p.name, p.years, p.bio].concat(ks.map(function (k) { return k.name + ' ' + (k.years || ''); }), sps.map(function (s) { return s ? s.name : ''; })).join(' ').toLowerCase();
-        if (hay.indexOf(q) < 0) return false;
+        var hay = [p.name, p.years, p.bio].concat(ks.map(function (k) { return k.name + ' ' + (k.years || ''); }), sps.map(function (s) { return s ? s.name : ''; })).join(' ');
+        if (!matchQ(hay, q)) return false;
       }
       return true;
     });
     filtered.sort(function (a, b) { return genOf(a.id) - genOf(b.id); });
     if (cntEl) cntEl.textContent = filtered.length + ' өрх харагдаж байна';
     if (!filtered.length) {
-      grid.innerHTML = '<div class="um-hh-card"><p style="color:#CBB286">Шүүлтэд тохирох өрх олдсонгүй.</p></div>';
+      grid.innerHTML = '<div class="um-hh-card um-empty"><p>Тохирох өрх олдсонгүй. Нэрээ богиноор эсвэл өөрөөр бичиж үзнэ үү, эсвэл «Бүх үе»-г сонгоно уу.</p></div>';
       return;
     }
     grid.innerHTML = filtered.map(function (p) {
@@ -314,16 +385,16 @@
       }).join(' › ') : 'Үндсэн өвөг';
       var kidsHtml = ks.map(function (k, idx) {
         var gkCnt = (kidsOf[k.id] || []).length, has = gkCnt > 0, isCust = (k.id === 'p_1_1_1_8_5');
-        return '<button type="button" class="um-kid-chip' + (has ? ' has-kids' : '') + '" data-dir-kid="' + esc(k.id) + '" data-has-hh="' + (has ? '1' : '0') + '">' +
-          umAv(k, 'sm') + '<span>' + (idx + 1) + '. ' + (isCust ? '★ ' : '') + esc(shortName(k.name)) + '</span>' +
+        return '<button type="button" class="um-kid-chip ' + gClass(k) + (has ? ' has-kids' : '') + '" data-dir-kid="' + esc(k.id) + '" data-has-hh="' + (has ? '1' : '0') + '">' +
+          umAv(k, 'sm') + '<span>' + (idx + 1) + '. ' + (isCust ? '★ ' : '') + genderDot(k) + esc(shortName(k.name)) + '</span>' +
           (k.years ? '<span class="k-yr">' + esc(k.years) + '</span>' : '') +
           (has ? '<span class="k-cnt">' + gkCnt + ' хүүхэд</span>' : '') +
         '</button>';
       }).join('');
       return '<article class="um-hh-card" id="hh_' + esc(p.id) + '">' +
         '<div class="um-hh-top"><div>' +
-          '<div class="um-hh-parent" data-bio="' + esc(p.id) + '">' + umAv(p, 'md') + '<span>' + esc(shortName(p.name)) + (p.years ? '<span class="um-hh-yr">' + esc(p.years) + '</span>' : '') + '</span></div>' +
-          sps.map(function (sp) { return '<div class="um-hh-spouse" data-bio="' + esc(sp.id) + '">♥ ' + umAv(sp, 'sm') + esc(shortName(sp.name) + (sp.years ? ' (' + sp.years + ')' : '')); }).map(function (x) { return x + '</div>'; }).join('') +
+          '<div class="um-hh-parent ' + gClass(p) + '" data-bio="' + esc(p.id) + '">' + umAv(p, 'md') + '<span>' + genderDot(p) + esc(shortName(p.name)) + (p.years ? '<span class="um-hh-yr">' + esc(p.years) + '</span>' : '') + '</span></div>' +
+          sps.map(function (sp) { return '<div class="um-hh-spouse ' + gClass(sp) + '" data-bio="' + esc(sp.id) + '">♥ ' + umAv(sp, 'sm') + '<span>' + genderDot(sp) + esc(shortName(sp.name) + (sp.years ? ' (' + sp.years + ')' : '')) + '</span>'; }).map(function (x) { return x + '</div>'; }).join('') +
           '<div class="um-hh-path">Удам: ' + esc(pathStr) + '</div>' +
         '</div><span class="um-hh-gen">' + g + '-р үе</span></div>' +
         '<div class="um-hh-kids-lbl">Үр хүүхдүүд (' + ks.length + '):</div>' +
@@ -363,8 +434,8 @@
     (isUniqueMode ? realPeople : blood).forEach(function (p) {
       var g = genOf(p.id); if (isUniqueMode && p.spouse && !p.parent) g = genOf(p.spouse);
       genCounts[g] = (genCounts[g] || 0) + 1; if (g > maxGen) maxGen = g;
-      if ((p.bio || '').indexOf('Эрэгтэй') >= 0 || (isUniqueMode && p.gender === 'm')) males++;
-      else if ((p.bio || '').indexOf('Эмэгтэй') >= 0 || (isUniqueMode && p.gender === 'f')) females++;
+      if (gOf(p) === 'm') males++;
+      else if (gOf(p) === 'f') females++;
       var m = (p.years || '').match(/\d{4}/); if (m) years.push(+m[0]);
     });
     var yrRange = years.length ? (Math.min.apply(null, years) + '–' + Math.max.apply(null, years)) : '—';
@@ -395,7 +466,7 @@
     if (males + females > 0) {
       var mp = Math.round((males / (males + females)) * 100);
       h += '<div class="um-sec-h">Хүйсийн харьцаа</div><div class="um-ratio"><div class="um-ratio-m" style="width:' + mp + '%"></div><div class="um-ratio-f" style="width:' + (100 - mp) + '%"></div></div>' +
-        '<div class="um-ratio-lbl"><span>■ Эрэгтэй: ' + males + ' (' + mp + '%)</span><span>● Эмэгтэй: ' + females + ' (' + (100 - mp) + '%)</span></div>';
+        '<div class="um-ratio-lbl"><span><span class="um-gbadge g-m" aria-hidden="true">♂</span> Эрэгтэй: ' + males + ' (' + mp + '%)</span><span><span class="um-gbadge g-f" aria-hidden="true">♀</span> Эмэгтэй: ' + females + ' (' + (100 - mp) + '%)</span></div>';
     }
     if (branches.length > 1) {
       h += '<div class="um-sec-h">Үндсэн салбарууд (' + esc(shortName(root.name)) + ')</div><div class="um-top-list">';
@@ -413,6 +484,7 @@
   function injectUI() {
     var head = document.querySelector('#treeArea .head');
     if (!head || document.getElementById('umPageTabs')) return;
+    document.body.classList.add('um-features');
 
     var allPeople = fam.people || [];
     var blood = allPeople.filter(function (p) { return !p.spouse || p.parent; });
@@ -436,7 +508,7 @@
     tb.innerHTML =
       '<div class="um-search-wrap">' +
         '<span class="um-search-ico">🔍</span>' +
-        '<input id="umSearch" class="um-search" type="search" placeholder="Нэр эсвэл төрсөн оноор хайх… (ж.нь: ' + ((SLUG === 'demo-tom' || SLUG === 'gurvan-zagal') ? 'Дамдин' : 'Батпүрэв') + ')">' +
+        '<input id="umSearch" class="um-search" type="search" enterkeyhint="search" autocomplete="off" aria-label="Хүн хайх" placeholder="Нэрээр хайх…">' +
         '<button id="umSearchClear" class="um-search-clear" type="button" aria-label="Цэвэрлэх">×</button>' +
         '<div id="umResults" class="um-results"></div>' +
       '</div>' +
@@ -451,21 +523,22 @@
 
     var lb = document.createElement('div');
     lb.id = 'umLineageBar'; lb.className = 'um-lineage-bar';
-    lb.innerHTML = '<div class="um-crumbs" id="umCrumbs"></div><div class="um-lineage-acts"><button id="umCopyLink" class="um-tbtn" type="button">🔗 Холбоос хуулах</button><button id="umClearLit" class="um-tbtn" type="button">×</button></div>';
+    lb.innerHTML = '<div class="um-crumbs" id="umCrumbs"></div><div class="um-lineage-acts"><button id="umCopyLink" class="um-tbtn" type="button">🔗 Холбоос хуулах</button><button id="umClearLit" class="um-tbtn" type="button" aria-label="Тэмдэглэгээг арилгах" title="Тэмдэглэгээг арилгах">×</button></div>';
     tb.insertAdjacentElement('afterend', lb);
 
     // Horizontal Top-Down Tree Viewport
     var tw = document.createElement('section');
     tw.id = 'umTreeWrap'; tw.className = 'um-tree-wrap';
     tw.innerHTML =
-      '<div id="umTreeVp" class="um-tree-vp"><div id="umTreeStage" class="um-tree-stage"></div></div>' +
-      '<div class="um-tree-hint">🖱️ Чирж гүйлгэх · Хүүхдийн тоон дээр дарж дэлгэх</div>' +
+      '<div class="um-tree-bar">' + GLEGEND +
       '<div class="um-hud">' +
-        '<button id="umZout" type="button" aria-label="Жижигрүүлэх">−</button>' +
+        '<button id="umZout" type="button" aria-label="Жижигрүүлэх" title="Жижигрүүлэх">−</button>' +
         '<span id="umZpct" class="um-zpct">100%</span>' +
-        '<button id="umZin" type="button" aria-label="Томруулах">+</button>' +
-        '<button id="umZfit" type="button">⌖ Төвлүүлэх</button>' +
-      '</div>';
+        '<button id="umZin" type="button" aria-label="Томруулах" title="Томруулах">+</button>' +
+        '<button id="umZfit" type="button" title="Модыг бүхэлд нь дэлгэцэд багтааж харуулна">⤢ Бүгдийг харах</button>' +
+      '</div></div>' +
+      '<div id="umTreeVp" class="um-tree-vp"><div id="umTreeStage" class="um-tree-stage"></div></div>' +
+      '<div class="um-tree-hint">Хуруугаараа чирж гүйлгэнэ · Хүүхдийн тоон дээр дарж дэлгэнэ · Хүн дээр дарж дэлгэрэнгүйг үзнэ</div>';
     lb.insertAdjacentElement('afterend', tw);
 
     // Page 2: Directory
@@ -483,7 +556,7 @@
       '<div class="um-dir-intro"><h3>📖 Гэр бүлийн лавлах — Хэн хэний хүүхэд вэ?</h3>' +
       '<p>Эцэг эх бүрийн дор тэдний бүх үр хүүхдийг дугаарлан цэгцэллээ. Хүүхдийн нэр дээр дарвал түүний өрх эсвэл ургийн мод руу шууд очно.</p>' +
       '<div class="um-dir-filters"><div class="um-pill-row"><span class="um-pill-lbl">Үе:</span>' + genPills + '</div>' + brPills +
-      '<div class="um-dir-search-row"><input id="umDirSearch" class="um-search" type="search" placeholder="Эцэг эх эсвэл хүүхдийн нэр, оноор шүүх…"><span id="umDirCount" class="um-dir-count"></span></div></div></div>' +
+      '<div class="um-dir-search-row"><input id="umDirSearch" class="um-search" type="search" autocomplete="off" aria-label="Лавлахаас хайх" placeholder="Эцэг эх эсвэл хүүхдийн нэр, оноор шүүх…"><span id="umDirCount" class="um-dir-count"></span></div>' + GLEGEND + '</div></div>' +
       '<div id="umDirGrid" class="um-dir-grid"></div>';
     tw.insertAdjacentElement('afterend', dir);
 
@@ -527,7 +600,7 @@
   }
 
   function bindEvents() {
-    document.getElementById('umTabTree').addEventListener('click', function () { setPage('tree'); setTimeout(fitTree, 60); });
+    document.getElementById('umTabTree').addEventListener('click', function () { setPage('tree'); setTimeout(initialView, 60); });
     document.getElementById('umTabDir').addEventListener('click', function () { setPage('dir'); });
     document.getElementById('umExpAll').addEventListener('click', function () { setAllDepth(0); showToast('Бүх салбарыг дэлгэлээ ✓'); });
     document.getElementById('umCol3').addEventListener('click', function () { setAllDepth(3); showToast('1–3 үеийг харуулж байна ✓'); });
@@ -607,17 +680,25 @@
       var q = (inp.value || '').trim().toLowerCase();
       clr.classList.toggle('on', q.length > 0);
       if (!q) { res.classList.remove('open'); res.innerHTML = ''; return; }
-      var matches = (fam.people || []).filter(function (p) {
-        return (p.name || '').toLowerCase().indexOf(q) >= 0 || (p.years || '').toLowerCase().indexOf(q) >= 0 || (p.bio || '').toLowerCase().indexOf(q) >= 0;
-      }).slice(0, 18);
-      if (!matches.length) res.innerHTML = '<div class="um-res-item"><span class="um-res-sub">Илэрц олдсонгүй</span></div>';
-      else res.innerHTML = matches.map(function (p) {
+      var all = (fam.people || []).filter(function (p) { return !p.isHub; });
+      var matches = all.filter(function (p) { return matchQ(p.name || '', q) || matchQ(p.years || '', q); });
+      if (!matches.length) matches = all.filter(function (p) { return matchQ(p.bio || '', q) || matchQ(p.role || '', q); });
+      var total = matches.length;
+      matches = matches.slice(0, 18);
+      if (!matches.length) res.innerHTML = '<div class="um-res-item um-res-empty"><span class="um-res-sub">«' + esc(inp.value.trim()) + '» гэсэн нэр олдсонгүй.<br>Нэрийн эхний хэдэн үсгийг бичиж үзнэ үү.</span></div>';
+      else res.innerHTML = '<div class="um-res-head">' + total + ' хүн олдлоо · нэр дээр дарж мод дээрээс олно</div>' + matches.map(function (p) {
         var pTag = (p.parent && byId[p.parent]) ? (mnGenitive(byId[p.parent].name) + ' ' + childWord(p)) : (p.role || '');
-        return '<button type="button" class="um-res-item" data-jump="' + esc(p.id) + '">' + umAv(p, 'sm') + '<div><div class="um-res-nm">' + esc(shortName(p.name)) + '</div><div class="um-res-sub">' + esc(pTag) + '</div></div><span class="um-res-yr">' + esc(p.years || '') + '</span></button>';
-      }).join('');
+        return '<button type="button" class="um-res-item ' + gClass(p) + '" data-jump="' + esc(p.id) + '">' + umAv(p, 'sm') + '<div class="um-res-tx"><div class="um-res-nm">' + genderDot(p) + esc(shortName(p.name)) + '</div><div class="um-res-sub">' + esc(pTag) + '</div></div><span class="um-res-yr">' + esc(p.years || '') + '</span><span class="um-res-go" aria-hidden="true">›</span></button>';
+      }).join('') + (total > matches.length ? '<div class="um-res-head">Эхний ' + matches.length + '-г харуулав. Илүү тодорхой бичвэл нарийсна.</div>' : '');
       res.classList.add('open');
     }
     inp.addEventListener('input', doSearch); inp.addEventListener('focus', doSearch);
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') {
+        var first = res.querySelector('.um-res-item[data-jump]');
+        if (first) { e.preventDefault(); first.click(); inp.blur(); }
+      } else if (e.key === 'Escape') { res.classList.remove('open'); }
+    });
     clr.addEventListener('click', function () { inp.value = ''; doSearch(); inp.focus(); });
     document.addEventListener('click', function (e) { if (!e.target.closest('.um-search-wrap')) res.classList.remove('open'); });
 
@@ -627,6 +708,8 @@
       res.classList.remove('open');
       document.getElementById('umStatsModal').hidden = true;
       highlightLineage(j.getAttribute('data-jump'), true);
+      var tw0 = document.getElementById('umTreeWrap');
+      if (tw0 && j.closest('#umResults')) setTimeout(function () { tw0.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
     });
 
     document.getElementById('umClearLit').addEventListener('click', function () { clearLit(); document.getElementById('umLineageBar').classList.remove('on'); });

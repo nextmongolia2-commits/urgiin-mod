@@ -15,7 +15,45 @@
   function kids(id) { return fam.people.filter(function (p) { return p.parent === id && !p.spouse; }); }
   function spouses(id) { var me = byId(id); return fam.people.filter(function (p) { return p.spouse === id || (me && me.spouse === p.id); }); }
   function initials(n) { return esc((n || '?').trim().charAt(0).toUpperCase()); }
-  function avatar(p, cls) { return '<span class="avatar ' + (cls || '') + '">' + (p.photo ? '<img src="' + esc(p.photo) + '" alt="" loading="lazy">' : '<i>' + initials(p.name) + '</i>') + '</span>'; }
+  /* ---------- Хүйс (Эр / Эм) ----------
+     Өгөгдөлд 'gender' талбар ('m' / 'f') ашиглагддаг; хуучин файлуудад 'sex' байж болно.
+     Талбар байхгүй эсвэл хоосон бол намтар дахь «эрэгтэй/эмэгтэй» үгээр таньж, эс бөгөөс тодорхойгүй (саармаг) гэж үзнэ. */
+  function normG(v) {
+    v = String(v == null ? '' : v).trim().toLowerCase();
+    if (v === 'm' || v === 'male' || v === 'эр' || v === 'эрэгтэй' || v === 'эр хүн') return 'm';
+    if (v === 'f' || v === 'female' || v === 'эм' || v === 'эмэгтэй' || v === 'эм хүн') return 'f';
+    return '';
+  }
+  function genderOf(p) {
+    if (!p) return '';
+    var g = normG(p.gender);
+    if (!g && (p.gender == null || p.gender === '')) g = normG(p.sex);
+    if (!g && !p.gender && !p.sex) {
+      var b = (p.bio || '').toLowerCase();
+      if (b.indexOf('эмэгтэй') >= 0) g = 'f'; else if (b.indexOf('эрэгтэй') >= 0) g = 'm';
+    }
+    return g;
+  }
+  function genderLabel(g) { return g === 'm' ? 'Эрэгтэй' : g === 'f' ? 'Эмэгтэй' : 'Хүйс тодорхойгүй'; }
+  function genderBadge(p, cls) {
+    var g = genderOf(p);
+    if (!g) return '';
+    var lab = genderLabel(g);
+    return '<span class="um-gbadge g-' + g + (cls ? ' ' + cls : '') + '" role="img" aria-label="' + lab + '" title="' + lab + '">' + (g === 'm' ? '♂' : '♀') + '</span>';
+  }
+  // Зураггүй үеийн дүрс: эрэгтэй — богино үстэй, эмэгтэй — урт үстэй, тодорхойгүй — саармаг хөрөг
+  function silhouette(g) {
+    var hair = g === 'f'
+      ? '<path d="M12 11.2c0-4.2 2.4-6.6 6-6.6s6 2.4 6 6.6c0 2.6-.3 4.6-1.1 6.1l-1.3-3.6c-.9 1.2-2.2 1.9-3.6 1.9s-2.7-.7-3.6-1.9l-1.3 3.6c-.8-1.5-1.1-3.5-1.1-6.1z"/>'
+      : '';
+    return '<svg class="um-sil" viewBox="0 0 36 36" aria-hidden="true" focusable="false">' + hair +
+      '<circle cx="18" cy="12.6" r="5.6"/>' +
+      '<path d="M6.5 33c.6-6.6 5.4-10.2 11.5-10.2S28.9 26.4 29.5 33z"/></svg>';
+  }
+  function avatar(p, cls) {
+    var g = genderOf(p);
+    return '<span class="avatar g-' + (g || 'u') + ' ' + (cls || '') + '">' + (p.photo ? '<img src="' + esc(p.photo) + '" alt="" loading="lazy">' : silhouette(g)) + '</span>';
+  }
   var saveChain = Promise.resolve();
   function save() {
     fam.umSavedAt = Date.now();
@@ -26,8 +64,8 @@
   }
   function changed(msg) { render(); document.dispatchEvent(new CustomEvent('um-data-changed', { detail: { fam: fam } })); if (msg) toast(msg); }
   function bloodOf(id) { var p = byId(id); if (p && !p.parent && p.spouse && byId(p.spouse)) return p.spouse; return id; }
-  function isFemale(p) { return p.gender === 'f' || (!p.gender && (p.bio || '').toLowerCase().indexOf('эмэгтэй') >= 0); }
-  function isMale(p) { return p.gender === 'm' || (!p.gender && (p.bio || '').toLowerCase().indexOf('эрэгтэй') >= 0); }
+  function isFemale(p) { return genderOf(p) === 'f'; }
+  function isMale(p) { return genderOf(p) === 'm'; }
   function newId() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
 
   /* ---------- SVG чимэглэл ---------- */
@@ -240,8 +278,9 @@
   /* ---------- МОД зурах ---------- */
   function card(p, size) {
     var sp = '';
-    return '<button type="button" class="card ' + size + '" data-id="' + esc(p.id) + '">' + avatar(p) +
-      '<span class="ct"><b class="nm">' + esc(p.name) + '</b>' + (p.years ? '<span class="yrs">' + esc(p.years) + '</span>' : '') + (p.role ? '<span class="role">' + esc(p.role) + '</span>' : '') + '</span><span class="pen" aria-hidden="true">✎</span></button>' + sp;
+    var g = genderOf(p);
+    return '<button type="button" class="card ' + size + ' g-' + (g || 'u') + '" data-id="' + esc(p.id) + '"' + (g ? ' data-gender="' + g + '"' : '') + '>' + avatar(p) +
+      '<span class="ct"><b class="nm">' + genderBadge(p) + esc(p.name) + '</b>' + (p.years ? '<span class="yrs">' + esc(p.years) + '</span>' : '') + (p.role ? '<span class="role">' + esc(p.role) + '</span>' : '') + '</span><span class="pen" aria-hidden="true">✎</span></button>' + sp;
   }
   function chainOf(rootId) {
     var out = [], cur = byId(rootId), guard = 0;
@@ -314,7 +353,7 @@
     if (chain.length > 2) {
       a = secHead((L.ancestors || 'Өвөг дээдэс') + ' · ' + chain.length + ' үе') + '<ol class="chain">';
       chain.forEach(function (p, i) {
-        a += '<li><button type="button" class="chip' + (p.id === root.id ? ' on' : '') + '" data-id="' + esc(p.id) + '"><span class="n">' + (i + 1) + '</span>' + (p.photo ? '<img src="' + esc(p.photo) + '" alt="">' : '') + esc(p.name) + '</button></li>';
+        a += '<li><button type="button" class="chip' + (p.id === root.id ? ' on' : '') + '" data-id="' + esc(p.id) + '"><span class="n">' + (i + 1) + '</span>' + (p.photo ? '<img src="' + esc(p.photo) + '" alt="">' : '') + genderBadge(p) + esc(p.name) + '</button></li>';
       });
       a += '</ol>';
     }
@@ -333,7 +372,7 @@
     $('#secRoot').innerHTML = rh + '</div>';
     // ах дүү
     var sib = f ? kids(f.id).filter(function (p) { return p.id !== root.id; }) : [];
-    $('#secSib').innerHTML = sib.length ? '<div class="sibs"><span class="lbl">' + esc(L.siblings || 'Ах дүү') + ':</span>' + sib.map(function (p) { return '<button type="button" class="link" data-id="' + esc(p.id) + '">' + esc(p.name) + '</button>'; }).join('<i>·</i>') + '</div>' : '';
+    $('#secSib').innerHTML = sib.length ? '<div class="sibs"><span class="lbl">' + esc(L.siblings || 'Ах дүү') + ':</span>' + sib.map(function (p) { return '<button type="button" class="link" data-id="' + esc(p.id) + '">' + genderBadge(p) + esc(p.name) + '</button>'; }).join('<i>·</i>') + '</div>' : '';
     // хүүхдүүд
     var ks = kids(root.id), kh = '';
     if (ks.length) {
@@ -359,34 +398,61 @@
   var curId = null;
   function showBio(id) {
     var p = byId(id); if (!p) return; curId = id;
-    $('#bioAv').innerHTML = p.photo ? '<img src="' + esc(p.photo) + '" alt="">' : '<i>' + initials(p.name) + '</i>';
-    $('#bioName').textContent = p.name; $('#bioYears').textContent = p.years || ''; $('#bioRole').textContent = p.role || '';
+    var bg = genderOf(p);
+    $('#bioAv').innerHTML = p.photo ? '<img src="' + esc(p.photo) + '" alt="">' : silhouette(bg);
+    $('#bioAv').className = 'avatar xl g-' + (bg || 'u');
+    $('#bioName').innerHTML = genderBadge(p, 'lg') + esc(p.name); $('#bioYears').textContent = p.years || ''; $('#bioRole').textContent = p.role || '';
+    var bgEl = $('#bioGender');
+    if (bgEl) { bgEl.hidden = !bg; bgEl.innerHTML = bg ? genderBadge(p) + ' ' + genderLabel(bg) : ''; bgEl.className = 'bio-gender g-' + (bg || 'u'); }
+    var head = $('#bioModal .bio-head'); if (head) head.className = 'bio-head g-' + (bg || 'u');
     $('#bioText').textContent = p.bio || 'Намтар оруулаагүй байна.';
     var r = [], par = p.parent ? byId(p.parent) : null;
     if (par) r.push(['Эцэг / эх', [par]]);
     var sp = spouses(p.id); if (sp.length) r.push(['Эхнэр / нөхөр', sp]);
     var ks = fam.people.filter(function (k) { return k.parent === p.id && !k.spouse; }); if (ks.length) r.push(['Хүүхдүүд', ks]);
-    $('#bioRels').innerHTML = r.map(function (x) { return '<p><span>' + x[0] + ':</span> ' + x[1].map(function (q) { return '<button type="button" class="link" data-go="' + esc(q.id) + '">' + esc(q.name) + '</button>'; }).join(', ') + '</p>'; }).join('');
+    $('#bioRels').innerHTML = r.map(function (x) { return '<p><span>' + x[0] + ':</span> ' + x[1].map(function (q) { return '<button type="button" class="link" data-go="' + esc(q.id) + '">' + genderBadge(q) + esc(q.name) + '</button>'; }).join(', ') + '</p>'; }).join('');
     $('#bioAddParent').hidden = !!p.parent || !!p.spouse;
     openM('#bioModal');
   }
   $('#bioRels').addEventListener('click', function (e) { var b = e.target.closest('[data-go]'); if (b) showBio(b.dataset.go); });
 
   /* ---------- засах ---------- */
-  var formId = null, formPhoto = '', formGenderTouched = false;
+  var formId = null, formPhoto = '', formGenderTouched = false, formHadGender = false;
   $('#fGender') && $('#fGender').addEventListener('change', function () { formGenderTouched = true; });
   function fillLinks(sel) {
     var s = $('#fLink');
-    s.innerHTML = fam.people.filter(function (p) { return p.id !== formId; }).map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.name) + (p.years ? ' (' + esc(p.years) + ')' : '') + '</option>'; }).join('');
+    s.innerHTML = fam.people.filter(function (p) { return p.id !== formId; }).map(function (p) { var g = genderOf(p); return '<option value="' + esc(p.id) + '">' + (g === 'm' ? '♂ ' : g === 'f' ? '♀ ' : '') + esc(p.name) + (p.years ? ' (' + esc(p.years) + ')' : '') + '</option>'; }).join('');
     if (sel) s.value = sel;
   }
-  function setAv() { $('#fAv').innerHTML = formPhoto ? '<img src="' + esc(formPhoto) + '" alt="">' : '<i>' + initials($('#fName').value || '?') + '</i>'; $('#fPhotoDel').hidden = !formPhoto; }
+  function setAv() {
+    var g = $('#fGender') ? $('#fGender').value : '';
+    $('#fAv').innerHTML = formPhoto ? '<img src="' + esc(formPhoto) + '" alt="">' : silhouette(g);
+    $('#fAv').className = 'avatar xl g-' + (g || 'u');
+    $('#fPhotoDel').hidden = !formPhoto;
+  }
+  function setGenderUI(g) {
+    g = normG(g);
+    if ($('#fGender')) $('#fGender').value = g;
+    document.querySelectorAll('#fGenderSeg .g-opt').forEach(function (b) {
+      var on = (b.getAttribute('data-g') || '') === g;
+      b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+  }
+  var seg = $('#fGenderSeg');
+  if (seg) seg.addEventListener('click', function (e) {
+    var b = e.target.closest('.g-opt'); if (!b) return;
+    setGenderUI(b.getAttribute('data-g') || '');
+    formGenderTouched = true;
+    setAv();
+  });
   function openForm(id, rel, linkId, focusPhoto) {
     formId = id || null; var p = id ? byId(id) : null;
-    $('#formTitle').textContent = p ? 'Засах: ' + p.name : 'Шинэ хүн нэмэх';
+    var titles = { child: 'Хүүхэд нэмэх', spouse: 'Эхнэр / нөхөр нэмэх', parent: 'Эцэг / эх нэмэх', sibling: 'Ах, эгч, дүү нэмэх' };
+    $('#formTitle').textContent = p ? 'Засах: ' + p.name : (titles[rel] || 'Шинэ хүн нэмэх');
     $('#fName').value = p ? p.name : ''; $('#fYears').value = p ? p.years || '' : ''; $('#fRole').value = p ? p.role || '' : ''; $('#fBio').value = p ? p.bio || '' : '';
-    $('#fGender').value = p ? (p.gender || (isFemale(p) ? 'f' : isMale(p) ? 'm' : '')) : '';
+    setGenderUI(p ? genderOf(p) : '');
     formGenderTouched = false;
+    formHadGender = !!(p && (p.gender != null || p.sex != null));
     formPhoto = p ? p.photo || '' : '';
     if (p) { rel = p.spouse ? 'spouse' : 'child'; linkId = p.spouse || p.parent || ''; }
     $('#fRel').value = rel || 'child';
@@ -416,7 +482,12 @@
     var rel = $('#fRel').value, link = $('#fLink').value, p = formId ? byId(formId) : null, isNew = !p;
     if (!p) { p = { id: newId() }; fam.people.push(p); }
     p.name = name; p.years = $('#fYears').value.trim(); p.role = $('#fRole').value.trim(); p.bio = $('#fBio').value.trim(); p.photo = formPhoto;
-    if (!formId || formGenderTouched) { if ($('#fGender').value) p.gender = $('#fGender').value; else delete p.gender; }
+    // Шинэ хүн, эсвэл хүйсийг нь өөрчилсөн үед л бичнэ. Хэрэглэгч «Мэдэхгүй» сонговол хуучин утгыг хоосон болгоно.
+    if (!formId || formGenderTouched) {
+      var gv = $('#fGender').value;
+      if (gv) p.gender = gv;
+      else if (formId && formHadGender) p.gender = '';
+    }
     if (isNew) p.umAdded = true;
     if (!$('#fLink').closest('label').hidden && link) {
       var L = byId(link);
@@ -585,6 +656,21 @@ exportBackup();
     return true;
   }
 
+  /* ---------- гар утасны гар нээгдэхэд маягтын өндрийг харагдах хэсэгт тааруулах ---------- */
+  if (window.visualViewport) {
+    var vv = window.visualViewport;
+    var syncVV = function () {
+      document.documentElement.style.setProperty('--vvh', Math.round(vv.height) + 'px');
+      document.documentElement.style.setProperty('--vvtop', Math.round(vv.offsetTop) + 'px');
+    };
+    vv.addEventListener('resize', syncVV); vv.addEventListener('scroll', syncVV); syncVV();
+  }
+  document.addEventListener('focusin', function (e) {
+    var t = e.target; if (!t || !t.closest || !t.closest('.sheet-modal .panel')) return;
+    if (!/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    setTimeout(function () { try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (err) {} }, 320);
+  });
+
   /* ---------- эхлэл ---------- */
   setupIntro();
   fetch('families/' + SLUG + '.json?_=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
@@ -617,6 +703,9 @@ exportBackup();
     addSpouse: function (id) { openForm(null, 'spouse', bloodOf(id)); },
     edit: function (id) { openForm(id); },
     openBackup: function () { openBackup(); },
-    bloodOf: bloodOf
+    bloodOf: bloodOf,
+    genderOf: genderOf,
+    genderBadge: genderBadge,
+    silhouette: silhouette
   };
 })();
