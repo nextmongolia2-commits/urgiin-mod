@@ -1043,3 +1043,240 @@
 
   window.UMCropper = { open: open, close: close, isOpen: function () { return !!overlay && !overlay.hidden; } };
 })();
+
+/* ---------- Зургийн цомог (зөвхөн families/<slug>.json дотор "photoAlbum": true үед) ----------
+   Бүх зургийг (person.photo + person.gallery) «Гэр бүлийн лавлах»-ын өрхөөр бүлэглэж, үеэр нь эрэмбэлж харуулна.
+   Тугийг хадгалсан хуулбараас биш, серверийн JSON-оос уншина (dataVersion өөрчлөхгүй). */
+(function () {
+  'use strict';
+  var Q = new URLSearchParams(location.search);
+  var SLUG = (Q.get('f') || 'chinggis').replace(/[^a-z0-9_-]/gi, '') || 'chinggis';
+  var enabled = false, built = false;
+
+  function esc(s) {
+    return String(s || '').replace(/[&<>"']/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+    });
+  }
+  function shortName(s) { return String(s || '').split('\\')[0].trim(); }
+
+  function index(fam) {
+    var byId = {}, kidsOf = {}, spousesOf = {};
+    (fam.people || []).forEach(function (p) { if (p && p.id != null) byId[p.id] = p; });
+    (fam.people || []).forEach(function (p) {
+      if (!p) return;
+      if (p.parent && byId[p.parent]) (kidsOf[p.parent] = kidsOf[p.parent] || []).push(p);
+      if (p.spouse && byId[p.spouse]) {
+        (spousesOf[p.spouse] = spousesOf[p.spouse] || []).push(p);
+        (spousesOf[p.id] = spousesOf[p.id] || []).push(byId[p.spouse]);
+      }
+    });
+    function blood(p) { return (p && !p.parent && p.spouse && byId[p.spouse]) ? byId[p.spouse] : p; }
+    function genOf(p) {
+      var b = blood(p), n = 0, guard = 0;
+      while (b && guard++ < 40) { n++; b = b.parent ? byId[b.parent] : null; }
+      return n || 1;
+    }
+    return { byId: byId, kidsOf: kidsOf, spousesOf: spousesOf, blood: blood, genOf: genOf };
+  }
+
+  function isHead(ix, p) { return p && !p.isHub && (!p.spouse || p.parent) && (ix.kidsOf[p.id] || []).length > 0; }
+
+  // Хүн аль өрхийн гишүүн бэ: өөрөө хүүхэдтэй бол өөрийн өрх, эс бөгөөс эцэг эхийнх нь өрх.
+  function householdOf(ix, p) {
+    var b = ix.blood(p);
+    if (!b) return null;
+    if (isHead(ix, b)) return b;
+    if (b.parent && ix.byId[b.parent] && !ix.byId[b.parent].isHub) return ix.byId[b.parent];
+    return b;
+  }
+
+  function hhTitle(ix, h) {
+    var sps = (ix.spousesOf[h.id] || []).filter(Boolean).map(function (s) { return shortName(s.name); });
+    var n = shortName(h.name);
+    if (!sps.length) return n + '-ийн гэр бүл';
+    return n + ', ' + sps.join(', ') + ' нарын гэр бүл';
+  }
+
+  function branchOf(ix, fam, p) {
+    var b = ix.blood(p), guard = 0, chain = [];
+    while (b && guard++ < 40) { chain.unshift(b); b = b.parent ? ix.byId[b.parent] : null; }
+    var top = chain.length >= 2 && chain[0] && chain[0].isHub ? chain[1] : null;
+    if (!top) return '';
+    var lab = top.branchLabel || '';
+    var m = lab.match(/^(.*?)(тал)/);
+    return m ? (m[1] + m[2]) : lab;
+  }
+
+  function collect(fam) {
+    var ix = index(fam);
+    var occ = [];
+    (fam.people || []).forEach(function (p, pi) {
+      if (!p) return;
+      if (p.photo) occ.push({ p: p, pi: pi, src: String(p.photo), caption: '', order: 0 });
+      if (Array.isArray(p.gallery)) p.gallery.forEach(function (g, gi) {
+        if (!g) return;
+        var src = typeof g === 'string' ? g : g.src;
+        if (src) occ.push({ p: p, pi: pi, src: String(src), caption: (typeof g === 'object' && g.caption) || '', order: gi + 1 });
+      });
+    });
+    // Нэг зургийг нэг л удаа: эхлээд үндсэн бүртгэлтэй (isCrossRef биш) хүнийхийг авна.
+    occ.sort(function (a, b) { return ((a.p.isCrossRef ? 1 : 0) - (b.p.isCrossRef ? 1 : 0)) || (a.pi - b.pi) || (a.order - b.order); });
+    var seen = {}, photos = [];
+    occ.forEach(function (o) {
+      var key = o.src.trim();
+      if (seen[key]) { if (!seen[key].caption && o.caption) seen[key].caption = o.caption; return; }
+      seen[key] = o; photos.push(o);
+    });
+    var groups = {}, list = [];
+    photos.forEach(function (o) {
+      var h = householdOf(ix, o.p);
+      var key = h ? h.id : '_other';
+      if (!groups[key]) {
+        groups[key] = { key: key, h: h, gen: h ? ix.genOf(h) : 99, branch: h ? branchOf(ix, fam, h) : '', items: [] };
+        list.push(groups[key]);
+      }
+      var b = ix.blood(o.p);
+      var rank = (h && b && b.id === h.id) ? 0 : ((o.p.spouse && !o.p.parent && h && o.p.spouse === h.id) ? 1 : 2);
+      o.rank = rank;
+      groups[key].items.push(o);
+    });
+    list.forEach(function (g) {
+      g.items.sort(function (a, b) { return (a.rank - b.rank) || (ix.genOf(a.p) - ix.genOf(b.p)) || (a.pi - b.pi) || (a.order - b.order); });
+    });
+    var order = (fam.people || []).map(function (p) { return p && p.id; });
+    // Салаагаар нь тусад нь (эхлээд Өргөмөл тал, дараа нь Төрсөн тал), салаан дотроо үеэр нь.
+    var branchOrder = [];
+    list.forEach(function (g) { if (g.branch && branchOrder.indexOf(g.branch) < 0) branchOrder.push(g.branch); });
+    var rootKids = (fam.people || []).filter(function (p) { return p && p.parent === fam.root; });
+    var rootBranchNames = rootKids.map(function (k) { var lab = k.branchLabel || ''; var m = lab.match(/^(.*?)(тал)/); return m ? m[1] + m[2] : lab; }).filter(Boolean);
+    if (rootBranchNames.length > 1) branchOrder = rootBranchNames.filter(function (b) { return branchOrder.indexOf(b) >= 0; }).concat(branchOrder.filter(function (b) { return rootBranchNames.indexOf(b) < 0; }));
+    function bIdx(g) { var i = branchOrder.indexOf(g.branch); return i < 0 ? 99 : i; }
+    list.sort(function (a, b) { return (bIdx(a) - bIdx(b)) || (a.gen - b.gen) || (order.indexOf(a.key) - order.indexOf(b.key)); });
+    return { groups: list, total: photos.length, ix: ix };
+  }
+
+  function renderAlbum() {
+    var body = document.getElementById('umAlbumBody'), cnt = document.getElementById('umAlbumCount');
+    var fam = window.UMApp && window.UMApp.getFam && window.UMApp.getFam();
+    if (!body || !fam) return;
+    var res = collect(fam);
+    if (cnt) cnt.textContent = res.total + ' зураг · ' + res.groups.length + ' гэр бүл';
+    var badge = document.querySelector('#umAlbumBtn small');
+    if (badge) badge.textContent = res.total + ' зураг · Гэр бүлээрээ нэг дор';
+    if (!res.total) { body.innerHTML = '<p class="um-album-empty">Одоогоор зураг алга. Хүн дээр дарж «📷 Зураг нэмэх» товчоор зураг оруулбал энд харагдана.</p>'; return; }
+    var lastBranch = null;
+    body.innerHTML = res.groups.map(function (g) {
+      var h = '';
+      if (g.branch && g.branch !== lastBranch) { h += '<div class="um-album-branch">' + esc(g.branch) + '</div>'; }
+      lastBranch = g.branch || lastBranch;
+      var title = g.h ? hhTitle(res.ix, g.h) : 'Бусад зураг';
+      h += '<section class="um-album-group">' +
+        '<div class="um-album-gh"><h4>' + esc(title) + '</h4><span class="um-album-gmeta">' + (g.h && g.gen < 90 ? g.gen + '-р үе · ' : '') + g.items.length + ' зураг</span></div>' +
+        '<div class="um-album-grid">' + g.items.map(function (o) {
+          return '<figure class="um-album-item"><button type="button" class="um-album-thumb" data-album-src="' + esc(o.src) + '" data-album-name="' + esc(shortName(o.p.name)) + '" data-album-cap="' + esc(o.caption) + '" aria-label="' + esc(shortName(o.p.name)) + ' — томруулж харах">' +
+            '<img src="' + esc(o.src) + '" alt="' + esc(shortName(o.p.name)) + '" loading="lazy"></button>' +
+            '<figcaption><b>' + esc(shortName(o.p.name)) + '</b>' + (o.caption ? '<span>' + esc(o.caption) + '</span>' : '') + '</figcaption></figure>';
+        }).join('') + '</div></section>';
+      return h;
+    }).join('');
+  }
+
+  function setMode(mode) {
+    var album = mode === 'album';
+    document.body.classList.toggle('um-album-mode', album);
+    var btn = document.getElementById('umAlbumBtn');
+    if (btn) btn.classList.toggle('active', album);
+    if (album) {
+      document.body.classList.remove('um-dir-mode');
+      var tTree = document.getElementById('umTabTree'), tDir = document.getElementById('umTabDir');
+      if (tTree) tTree.classList.remove('active');
+      if (tDir) tDir.classList.remove('active');
+      renderAlbum();
+      var pg = document.getElementById('umAlbumPage');
+      if (pg) setTimeout(function () { try { pg.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (e) {} }, 30);
+    }
+  }
+
+  function openLightbox(src, name, cap) {
+    var lb = document.getElementById('umAlbumLightbox');
+    if (!lb) return;
+    lb.querySelector('img').src = src;
+    lb.querySelector('img').alt = name || '';
+    lb.querySelector('.um-album-lb-name').textContent = name || '';
+    lb.querySelector('.um-album-lb-cap').textContent = cap || '';
+    lb.hidden = false;
+    document.body.classList.add('um-album-lb-open');
+  }
+  function closeLightbox() {
+    var lb = document.getElementById('umAlbumLightbox');
+    if (lb) lb.hidden = true;
+    document.body.classList.remove('um-album-lb-open');
+  }
+
+  function build() {
+    if (built) return;
+    var tabs = document.getElementById('umPageTabs');
+    if (!tabs) return;
+    built = true;
+    var btn = document.createElement('button');
+    btn.type = 'button'; btn.id = 'umAlbumBtn'; btn.className = 'um-album-entry';
+    btn.innerHTML = '<span class="um-album-entry-ico" aria-hidden="true">📷</span><span class="um-album-entry-t">Зургийн цомог</span><small></small><span class="um-album-entry-go" aria-hidden="true">›</span>';
+    tabs.insertAdjacentElement('afterend', btn);
+
+    var pg = document.createElement('section');
+    pg.id = 'umAlbumPage';
+    pg.innerHTML = '<div class="um-album-intro"><h3>📷 Зургийн цомог</h3><p>Гэр бүлийн бүх зургийг өрх бүрээр нь нэг дор цуглууллаа. Зураг дээр дарвал томорч харагдана.</p><div class="um-album-bar"><span id="umAlbumCount" class="um-album-count"></span><button type="button" class="um-album-back" id="umAlbumBack">🌳 Ургийн мод руу буцах</button></div></div><div id="umAlbumBody"></div>';
+    var dir = document.getElementById('umDirPage');
+    (dir || tabs).insertAdjacentElement('afterend', pg);
+
+    var lb = document.createElement('div');
+    lb.id = 'umAlbumLightbox'; lb.className = 'um-album-lb'; lb.hidden = true;
+    lb.setAttribute('role', 'dialog'); lb.setAttribute('aria-modal', 'true'); lb.setAttribute('aria-label', 'Томруулсан зураг');
+    lb.innerHTML = '<button type="button" class="um-album-lb-close" aria-label="Хаах">× Хаах</button><img alt=""><div class="um-album-lb-txt"><b class="um-album-lb-name"></b><span class="um-album-lb-cap"></span></div>';
+    document.body.appendChild(lb);
+
+    btn.addEventListener('click', function () { setMode('album'); });
+    document.getElementById('umAlbumBack').addEventListener('click', function () {
+      setMode('tree');
+      var t = document.getElementById('umTabTree'); if (t) t.click();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    ['umTabTree', 'umTabDir'].forEach(function (id) {
+      var t = document.getElementById(id);
+      if (t) t.addEventListener('click', function () { setMode('tree'); }, true);
+    });
+    pg.addEventListener('click', function (e) {
+      var t = e.target.closest('[data-album-src]');
+      if (t) openLightbox(t.getAttribute('data-album-src'), t.getAttribute('data-album-name'), t.getAttribute('data-album-cap'));
+    });
+    lb.addEventListener('click', function () { closeLightbox(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeLightbox(); });
+    document.addEventListener('um-data-changed', function () {
+      if (document.body.classList.contains('um-album-mode')) renderAlbum(); else renderAlbum();
+    });
+    renderAlbum();
+    if (Q.get('tab') === 'album') {
+      var sk = document.getElementById('skipBtn');
+      if (sk && document.body.classList.contains('intro-on')) sk.click();
+      setMode('album');
+    }
+  }
+
+  function start() {
+    fetch('families/' + SLUG + '.json?_=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      if (!d || d.photoAlbum !== true) return;
+      enabled = true;
+      document.body.classList.add('um-has-album');
+      if (document.getElementById('umPageTabs')) build();
+      else {
+        var tries = 0, iv = setInterval(function () {
+          if (document.getElementById('umPageTabs')) { clearInterval(iv); build(); }
+          else if (++tries > 100) clearInterval(iv);
+        }, 100);
+      }
+    }).catch(function () {});
+  }
+  if (window.UMApp && window.UMApp.whenReady) window.UMApp.whenReady(start); else start();
+  window.UMAlbum = { collect: function () { var f = window.UMApp && window.UMApp.getFam(); return f ? collect(f) : null; }, enabled: function () { return enabled; } };
+})();
