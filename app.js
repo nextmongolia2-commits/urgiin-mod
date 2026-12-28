@@ -57,6 +57,7 @@
   var saveChain = Promise.resolve();
   function save() {
     fam.umSavedAt = Date.now();
+    window.UMStore.ensureBase(fam, base);
     saveChain = saveChain.then(function () { return window.UMStore.save(SLUG, fam); }).then(function (ok) {
       if (!ok) toast('Хадгалж чадсангүй. 💾 Хуулбар хадгалах дарж файлаа хадгална уу.');
     });
@@ -480,6 +481,7 @@
     e.preventDefault();
     var name = $('#fName').value.trim(); if (!name) { $('#fName').focus(); return; }
     var rel = $('#fRel').value, link = $('#fLink').value, p = formId ? byId(formId) : null, isNew = !p;
+    var before = p ? window.UMStore.capture(p) : null;
     if (!p) { p = { id: newId() }; fam.people.push(p); }
     p.name = name; p.years = $('#fYears').value.trim(); p.role = $('#fRole').value.trim(); p.bio = $('#fBio').value.trim(); p.photo = formPhoto;
     // Шинэ хүн, эсвэл хүйсийг нь өөрчилсөн үед л бичнэ. Хэрэглэгч «Мэдэхгүй» сонговол хуучин утгыг хоосон болгоно.
@@ -489,22 +491,30 @@
       else if (formId && formHadGender) p.gender = '';
     }
     if (isNew) p.umAdded = true;
-    if (!$('#fLink').closest('label').hidden && link) {
+    var linkSame = before && ((before.spouse && rel === 'spouse' && link === before.spouse) || (!before.spouse && rel === 'child' && link === before.parent));
+    if (!$('#fLink').closest('label').hidden && link && !linkSame) {
       var L = byId(link);
       if (L && (rel === 'child' || rel === 'spouse') && !L.parent && L.spouse && byId(L.spouse)) { link = L.spouse; L = byId(link); }
       delete p.parent; delete p.spouse;
       if (rel === 'child') p.parent = link;
       else if (rel === 'spouse') p.spouse = link;
       else if (rel === 'sibling') { if (L && L.parent) p.parent = L.parent; else { toast('Эцэг эхийг нь эхлээд нэмнэ үү.'); if (isNew) fam.people.pop(); return; } }
-      else if (rel === 'parent' && L) { if (!L.parent && !L.spouse) L.parent = p.id; else if (L.parent) p.spouse = L.parent; else p.parent = L.spouse; }
+      else if (rel === 'parent' && L) { if (!L.parent && !L.spouse) { var lb = window.UMStore.capture(L); L.parent = p.id; window.UMStore.track(fam, L, lb); } else if (L.parent) p.spouse = L.parent; else p.parent = L.spouse; }
     }
+    if (before) window.UMStore.track(fam, p, before);
     save(); closeM($('#formModal')); changed(isNew ? name + ' нэмэгдлээ ✓ (энэ төхөөрөмжид хадгалагдлаа)' : 'Хадгаллаа ✓'); if (isNew) setTimeout(function () { showBio(p.id); }, 260);
   });
   $('#fDel').addEventListener('click', function () {
     var p = byId(formId); if (!p || p.id === fam.root) return;
     if (!p.umAdded) { toast('Анхны бүртгэлтэй хүнийг устгах боломжгүй.'); return; }
     if (!confirm(p.name + '-г устгах уу?')) return;
-    fam.people.forEach(function (q) { if (q.parent === p.id) { if (p.parent) q.parent = p.parent; else delete q.parent; } if (q.spouse === p.id) delete q.spouse; });
+    fam.people.forEach(function (q) {
+      if (q.parent !== p.id && q.spouse !== p.id) return;
+      var qb = window.UMStore.capture(q);
+      if (q.parent === p.id) { if (p.parent) q.parent = p.parent; else delete q.parent; }
+      if (q.spouse === p.id) delete q.spouse;
+      window.UMStore.track(fam, q, qb);
+    });
     // гол хүний өвөг байсан бол гинжийг тасалдуулахгүй
     fam.people = fam.people.filter(function (q) { return q !== p; });
     save(); closeM($('#formModal')); changed('Устгалаа');
@@ -521,7 +531,7 @@
     var file = this.files && this.files[0]; this.value = ''; if (!file) return;
     var p = byId(curId); if (!p) return;
     window.UMStore.compressImage(file, 320, 0.78).then(function (d) {
-      p.photo = d; save(); showBio(p.id); changed('Зураг хадгалагдлаа ✓');
+      var pb = window.UMStore.capture(p); p.photo = d; window.UMStore.track(fam, p, pb); save(); showBio(p.id); changed('Зураг хадгалагдлаа ✓');
     }).catch(function () { toast('Зургийг уншиж чадсангүй. Өөр зураг сонгоно уу.'); });
   });
   function refreshBioPhotoBtn() { var p = byId(curId); $('#bioPhoto').textContent = p && p.photo ? '📷 Зураг солих' : '📷 Зураг нэмэх'; }
@@ -556,8 +566,17 @@
   function openBackup() {
     var added = fam.people.filter(function (p) { return p.umAdded; }).length, photos = fam.people.filter(function (p) { return p.photo; }).length;
     $('#bkStats').textContent = 'Нийт ' + fam.people.length + ' хүн · Таны нэмсэн ' + added + ' хүн · Зурагтай ' + photos + ' хүн';
+    var pr = $('#bkPresync');
+    if (pr) { pr.hidden = true; window.UMStore.loadBackup(SLUG).then(function (b) { pr.hidden = !(b && b.data); }, function () {}); }
     openM('#backupModal');
   }
+  if ($('#bkPresync')) $('#bkPresync').addEventListener('click', function () {
+    window.UMStore.loadBackup(SLUG).then(function (b) {
+      if (!b || !b.data) return;
+      var out = JSON.parse(JSON.stringify(b.data)); out.umBackup = { slug: SLUG, exportedAt: new Date(b.at).toISOString(), people: out.people.length };
+      dl(new Blob([JSON.stringify(out)], { type: 'application/json' }), 'urgiin-mod-' + SLUG + '-omnoh-v' + b.fromVersion + '.json');
+    });
+  });
   $('#bkExport').addEventListener('click', exportBackup);
   $('#bkImport').addEventListener('change', function () {
     var file = this.files && this.files[0]; this.value = ''; if (!file) return;
@@ -566,7 +585,7 @@
       if (!confirm('Энэ файлаар одоогийн ургийн модыг солих уу? (Файл дотор ' + d.people.length + ' хүн байна)')) return;
       if (!byIdIn(d, d.root)) d.root = d.people[0].id;
       delete d.umBackup;
-      fam = d; window.UMApp.fam = fam; save(); closeM($('#backupModal')); changed('Хуулбар орж ирлээ ✓ (' + d.people.length + ' хүн)');
+      return importFam(d).then(function () { closeM($('#backupModal')); changed('Хуулбар орж ирлээ ✓ (' + fam.people.length + ' хүн)'); });
     }).catch(function () { toast('Энэ файл ургийн модны хуулбар биш байна.'); });
   });
   $('#bkReset').addEventListener('click', function () { $('#resetBtn').click(); closeM($('#backupModal')); });
@@ -577,7 +596,7 @@
     if (editing) { curId = c.dataset.id; showBio(c.dataset.id); } else showBio(c.dataset.id);
   });
   $('#editLegend').addEventListener('click', function () { $('#lTitle').value = fam.legendTitle || ''; $('#lText').value = fam.legend || ''; openM('#legendModal'); });
-  $('#lForm').addEventListener('submit', function (e) { e.preventDefault(); fam.legendTitle = $('#lTitle').value.trim() || 'Овгийн домог, гарал уусал'; fam.legend = $('#lText').value; save(); closeM($('#legendModal')); changed('Домгийг хадгаллаа'); });
+  $('#lForm').addEventListener('submit', function (e) { e.preventDefault(); var fb = window.UMStore.captureFam(fam); fam.legendTitle = $('#lTitle').value.trim() || 'Овгийн домог, гарал уусал'; fam.legend = $('#lText').value; window.UMStore.trackFam(fam, fb); save(); closeM($('#legendModal')); changed('Домгийг хадгаллаа'); });
   $('#exportBtn').addEventListener('click', function () {
 exportBackup();
   });
@@ -586,11 +605,15 @@ exportBackup();
     file.text().then(function (t) {
       var d = JSON.parse(t); if (!d || !Array.isArray(d.people) || !d.people.length) throw 0;
       if (!byIdIn(d, d.root)) d.root = d.people[0].id;
-      fam = d; window.UMApp.fam = fam; save(); changed('Хуулбар орж ирлээ ✓');
+      return importFam(d).then(function () { changed('Хуулбар орж ирлээ ✓'); });
     }).catch(function () { toast('Энэ файл ургийн модны файл биш байна.'); });
   });
+  function importFam(d) {
+    delete d.umBackup;
+    return window.UMStore.prepare(SLUG, base, d, { noBackup: true, noSave: true }).then(function (m) { fam = m; window.UMApp.fam = fam; save(); });
+  }
   function byIdIn(d, id) { return d.people.some(function (p) { return p.id === id; }); }
-  $('#resetBtn').addEventListener('click', function () { if (!confirm('Таны оруулсан бүх өөрчлөлт устаж, анхны байдалдаа орох уу?')) return; window.UMStore.clear(SLUG); fam = JSON.parse(JSON.stringify(base)); window.UMApp.fam = fam; changed('Анхны байдалд орлоо'); });
+  $('#resetBtn').addEventListener('click', function () { if (!confirm('Таны оруулсан бүх өөрчлөлт устаж, анхны байдалдаа орох уу?')) return; window.UMStore.clear(SLUG); fam = window.UMStore.ensureBase(JSON.parse(JSON.stringify(base)), base); window.UMApp.fam = fam; changed('Анхны байдалд орлоо'); });
 
   /* ---------- татах (PNG / PDF) ---------- */
   function loadScript(src) { return new Promise(function (ok, bad) { if (document.querySelector('script[src="' + src + '"]')) return ok(); var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); }
@@ -629,33 +652,6 @@ exportBackup();
     }).catch(function () { document.documentElement.classList.remove('exporting'); busy('Алдаа гарлаа. Дахин оролдоно уу.'); });
   });
 
-  /* ---------- Нийтэлсэн өгөгдлийн шинэ хувилбарыг хадгалсан хуулбар руу шингээх (dataVersion) ---------- */
-  // Хөтөч дээр хадгалсан (IndexedDB/localStorage) хуулбар нь хуучин dataVersion-той бол
-  // нийтэлсэн JSON-ийн текст, нэрийг шинэчилж, хэрэглэгчийн оруулсан зураг болон нэмсэн хүмүүсийг хэвээр үлдээнэ.
-  function syncPublished(d, saved) {
-    var dv = Number(d && d.dataVersion) || 1, sv = Number(saved && saved.dataVersion) || 1;
-    if (!saved || !Array.isArray(saved.people) || !(dv > sv)) return false;
-    var clone = function (v) { return JSON.parse(JSON.stringify(v)); };
-    ['clan', 'kicker', 'title', 'introTitle', 'introSubtitle', 'legendTitle', 'legend', 'source', 'stats', 'labels', 'countMode'].forEach(function (k) {
-      if (d[k] != null) saved[k] = clone(d[k]);
-    });
-    var byIdSaved = {}, byIdBase = {};
-    saved.people.forEach(function (p) { if (p && p.id != null) byIdSaved[p.id] = p; });
-    (d.people || []).forEach(function (bp) { if (bp && bp.id != null) byIdBase[bp.id] = bp; });
-    saved.people = saved.people.filter(function (p) { return p && (p.umAdded || byIdBase[p.id]); });
-    (d.people || []).forEach(function (bp) {
-      var sp = byIdSaved[bp.id];
-      if (!sp) { saved.people.push(clone(bp)); return; }
-      ['name', 'clan', 'ovog', 'bio', 'note', 'birth', 'death', 'zodiac', 'born', 'died', 'years', 'role', 'gender', 'parent', 'spouse', 'isHub', 'isCrossRef', 'branchLabel', 'gallery'].forEach(function (k) {
-        if (bp[k] != null) sp[k] = clone(bp[k]);
-        else if (k === 'parent' || k === 'spouse') delete sp[k];
-      });
-      if (bp.photo && (!sp.photo || (SLUG === 'enkhtur-gunjid' && sp.photo !== bp.photo && String(sp.photo).indexOf('data:') !== 0))) sp.photo = bp.photo; // хэрэглэгчийн оруулсан зургийг хөндөхгүй
-    });
-    saved.dataVersion = dv;
-    return true;
-  }
-
   /* ---------- гар утасны гар нээгдэхэд маягтын өндрийг харагдах хэсэгт тааруулах ---------- */
   if (window.visualViewport) {
     var vv = window.visualViewport;
@@ -676,8 +672,8 @@ exportBackup();
   fetch('families/' + SLUG + '.json?_=' + Date.now(), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
     base = d;
     return window.UMStore.load(SLUG).then(function (saved) {
-      fam = saved && Array.isArray(saved.people) ? saved : JSON.parse(JSON.stringify(d));
-      if (fam === saved && syncPublished(d, saved)) { try { window.UMStore.save(SLUG, saved); } catch (e) {} }
+      return window.UMStore.prepare(SLUG, d, saved).then(function (m) {
+      fam = m;
       if (SLUG === 'oyun' && fam !== d) { ['clan','kicker','title','introTitle','introSubtitle'].forEach(function (k) { if (d[k] != null) fam[k] = d[k]; }); }
       render();
       if (Q.get('edit') === '1') { setEdit(true); }
@@ -687,6 +683,7 @@ exportBackup();
       window.UMApp.fam = fam;
       window.UMApp.ready = true;
       document.dispatchEvent(new CustomEvent('um-ready', { detail: { fam: fam } }));
+      });
     });
   }).catch(function (e) {
     console.error(e);
