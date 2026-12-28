@@ -198,6 +198,11 @@
       html += '<div class="um-side-root"><div class="um-side-label">' + esc(sr.label || '') + '</div><ul class="um-ft um-ft-side">' + buildTreeLi(r2, 1) + '</ul></div>';
     });
     stage.innerHTML = html;
+    if (fam.smallFamily) {
+      var rk = kidsOf[root.id] || [];
+      var leafy = rk.length > 2 && rk.every(function (k) { return !(kidsOf[k.id] || []).length && !(fam.people || []).some(function (q) { return q.spouse === k.id; }); });
+      document.body.classList.toggle('um-small-grid', leafy);
+    }
     setTimeout(initialView, 80);
   }
 
@@ -249,7 +254,10 @@
     applyZoom(1.0);
     var cw = mainTreeWidth(ft), vw = vp.clientWidth - 32;
     var fitZ = (cw > vw && vw > 160) ? Math.max(0.32, Math.min(1.0, vw / cw)) : 1;
-    if (mobile) {
+    if (fam && fam.smallFamily && mobile && document.body.classList.contains('um-small-grid')) {
+      applyZoom(fitZ);
+      setTimeout(function () { scrollToMain('tree'); }, 30);
+    } else if (mobile) {
       applyZoom(Math.max(fitZ, 0.85));
       setTimeout(function () { scrollToMain('root'); }, 30);
     } else {
@@ -485,6 +493,7 @@
     var head = document.querySelector('#treeArea .head');
     if (!head || document.getElementById('umPageTabs')) return;
     document.body.classList.add('um-features');
+    if (fam.smallFamily) document.body.classList.add('um-small-family');
 
     var allPeople = fam.people || [];
     var blood = allPeople.filter(function (p) { return !p.spouse || p.parent; });
@@ -546,7 +555,7 @@
     var minGen = (fam.people || []).some(function (p) { return p.isHub; }) ? blood.filter(function (p) { return !p.isHub; }).reduce(function (m, p) { return Math.min(m, genOf(p.id)); }, maxGen) : 1;
     for (var g = minGen; g <= maxGen; g++) genPills += '<button type="button" class="um-pill" data-dgen="' + g + '">' + g + '-р үе</button>';
     var brPills = '';
-    if (topBranches.length > 1) {
+    if (topBranches.length > 1 && !(fam.smallFamily && hhCount < 2)) {
       brPills = '<div class="um-pill-row"><span class="um-pill-lbl">Салбар:</span><button type="button" class="um-pill on" data-dbr="all">Бүгд</button>' +
         topBranches.map(function (b) { return '<button type="button" class="um-pill" data-dbr="' + esc(b.id) + '">' + esc(b.branchLabel || (mnGenitive(b.name) + ' салбар')) + '</button>'; }).join('') + '</div>';
     }

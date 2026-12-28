@@ -1,0 +1,106 @@
+{
+ "slug": "monkhcog-altantsetseg",
+ "dataVersion": 1,
+ "photoAlbum": true,
+ "smallFamily": true,
+ "countMode": "uniquePeople",
+ "clan": "Мөнхцог, Алтанцэцэг нарын удам",
+ "kicker": "Гэр бүлийн удам · Мөнхцог, Алтанцэцэг нарын гэр бүл",
+ "title": "Мөнхцог, Алтанцэцэг нарын ургийн мод",
+ "introStyle": "imperial-vip-2",
+ "introTheme": "burgundy",
+ "introEmblem": "ulzii",
+ "introClan": "ГЭР БҮЛИЙН УДАМ",
+ "introTitle": "Мөнхцог, Алтанцэцэг нарын ургийн мод",
+ "introSubtitle": "Аав, ээж, 4 хүү",
+ "introBadge": "2 ҮЕ · 6 ГИШҮҮН",
+ "introButtonText": "УРГИЙН МОД НЭЭХ",
+ "introScript": "ᠤᠷᠤᠭ ᠤᠨ ᠪᠢᠴᠢᠭ",
+ "introScriptTitle": "ᠤᠷᠤᠭ ᠤᠨ ᠮᠣᠳᠣ",
+ "ancestorArt": "elder",
+ "root": "monkhcog",
+ "labels": {
+  "ancestors": "Өвөг дээдэс",
+  "parents": "Эцэг эх",
+  "siblings": "Ах дүү",
+  "children": "4 хүү"
+ },
+ "stats": [
+  {
+   "value": "2",
+   "label": "Үе"
+  },
+  {
+   "value": "4",
+   "label": "Хүү"
+  },
+  {
+   "value": "6",
+   "label": "Гишүүн"
+  }
+ ],
+ "legendTitle": "Удмын тэмдэглэл",
+ "legend": "Мөнхцог, Алтанцэцэг нар 4 хүүтэй: ууган хүү Заяамандах, 2 дахь хүү Чантуу, 3 дахь хүү Энхмандах, 4 дэх хүү Энхтүвшин.\n\nХүний нэр дээр дарж мэдээллийг нь харах, «＋ Хүн нэмэх» товчоор гэр бүлийнхээ бусад гишүүдийг утаснаасаа нэмэх боломжтой.",
+ "source": "Эх сурвалж: Гэр бүлийн илгээсэн нэрс, зургууд.",
+ "people": [
+  {
+   "id": "monkhcog",
+   "name": "Мөнхцог",
+   "years": "",
+   "role": "Аав · 1-р үе",
+   "gender": "m",
+   "bio": "Гэр бүлийн тэргүүн. Эхнэр Алтанцэцэг. Заяамандах, Чантуу, Энхмандах, Энхтүвшин гэсэн 4 хүүтэй.",
+   "photo": "img/monkhcog-altantsetseg/monkhcog.jpg"
+  },
+  {
+   "id": "altantsetseg",
+   "name": "Алтанцэцэг",
+   "years": "",
+   "role": "Ээж · 1-р үе",
+   "gender": "f",
+   "bio": "Мөнхцогийн эхнэр. Заяамандах, Чантуу, Энхмандах, Энхтүвшин гэсэн 4 хүүгийн ээж.",
+   "photo": "img/monkhcog-altantsetseg/altantsetseg.jpg",
+   "spouse": "monkhcog"
+  },
+  {
+   "id": "zayamandakh",
+   "name": "Заяамандах",
+   "years": "",
+   "role": "Ууган хүү · 2-р үе",
+   "gender": "m",
+   "bio": "Мөнхцог, Алтанцэцэг нарын ууган хүү.",
+   "photo": "img/monkhcog-altantsetseg/zayamandakh.jpg",
+   "parent": "monkhcog"
+  },
+  {
+   "id": "chantuu",
+   "name": "Чантуу",
+   "years": "",
+   "role": "2-р хүү · 2-р үе",
+   "gender": "m",
+   "bio": "Мөнхцог, Алтанцэцэг нарын 2 дахь хүү.",
+   "photo": "img/monkhcog-altantsetseg/chantuu.jpg",
+   "parent": "monkhcog"
+  },
+  {
+   "id": "enkhmandakh",
+   "name": "Энхмандах",
+   "years": "",
+   "role": "3-р хүү · 2-р үе",
+   "gender": "m",
+   "bio": "Мөнхцог, Алтанцэцэг нарын 3 дахь хүү.",
+   "photo": "img/monkhcog-altantsetseg/enkhmandakh.jpg",
+   "parent": "monkhcog"
+  },
+  {
+   "id": "enkhtuvshin",
+   "name": "Энхтүвшин",
+   "years": "",
+   "role": "4-р хүү · 2-р үе",
+   "gender": "m",
+   "bio": "Мөнхцог, Алтанцэцэг нарын 4 дэх хүү.",
+   "photo": "img/monkhcog-altantsetseg/enkhtuvshin.jpg",
+   "parent": "monkhcog"
+  }
+ ]
+}

@@ -806,3 +806,25 @@ body.um-album-lb-open { overflow: hidden; }
   .um-album-entry { padding: 10px 12px; gap: 9px; }
   .um-album-entry small { font-size: 11.5px; padding: 3px 7px; }
 }
+
+/* smallFamily: цөөн хүнтэй гэр бүлд нэрийг таслахгүй, утсан дээр хүүхдүүдийг 2 баганаар */
+body.um-small-family .um-pnode { max-width: 200px; min-width: 130px; padding: 10px 12px; }
+body.um-small-family .um-p-nt { overflow-wrap: normal; word-break: keep-all; white-space: nowrap; }
+body.um-small-family .um-pnode .um-av { width: 72px; height: 72px; }
+body.um-small-family .um-couple.root-c .um-pnode .um-av { width: 84px; height: 84px; }
+body.um-small-family .um-tree-vp { height: auto; min-height: 420px; max-height: 80vh; }
+@media (max-width: 520px) {
+  body.um-small-family .um-tree-vp { padding: 16px 8px 24px; max-height: none; }
+  body.um-small-family .um-couple.root-c { padding: 6px 4px; }
+  body.um-small-family .um-couple.root-c .um-pnode { min-width: 0; padding: 6px 6px; }
+  body.um-small-family .um-couple.root-c .um-p-nm { font-size: 16px; letter-spacing: 0; }
+  body.um-small-family .um-couple.root-c .um-pnode .um-av { width: 72px; height: 72px; }
+  body.um-small-grid .um-ft > li { padding-left: 0; padding-right: 0; }
+  body.um-small-grid .um-ft > li > ul { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; }
+  body.um-small-grid .um-ft > li > ul > li { padding: 0; }
+  body.um-small-grid .um-ft > li > ul > li::before, body.um-small-grid .um-ft > li > ul > li::after { display: none; }
+  body.um-small-grid .um-ft > li > ul > li > .um-couple, body.um-small-grid .um-ft > li > ul > li > .um-couple > .um-pnode { width: 100%; }
+  body.um-small-grid .um-ft > li > ul .um-pnode { min-width: 0; padding: 10px 6px; }
+  body.um-small-grid .um-ft > li > ul .um-pnode .um-av { width: 64px; height: 64px; }
+  body.um-small-grid .um-ft > li.closed > ul { display: none; }
+}
