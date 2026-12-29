@@ -131,7 +131,7 @@
       // Same timeline as the Sharaid gate: emblem turns 360° & glows 0–1500, doors open 700–2000, fade 1750–2600.
       var z = 1.05;
       if (crest) {
-        var crot = eio(seg(t, 0, 1500)) * 360;
+        var crot = SLUG === 'byambasuren-oyunnaran' ? 0 : eio(seg(t, 0, 1500)) * 360;
         var cpop = Math.sin(Math.PI * seg(t, 0, 1500)) * 0.06;
         crest.style.transform = 'translate(-50%,-50%) rotate(' + crot.toFixed(2) + 'deg) scale(' + (1 + cpop).toFixed(3) + ')';
         crest.style.filter = 'drop-shadow(0 0 ' + (10 + 26 * Math.sin(Math.PI * seg(t, 0, 1700))).toFixed(1) + 'px rgba(246,206,110,' + (0.35 + 0.5 * Math.sin(Math.PI * seg(t, 0, 1700))).toFixed(2) + '))';

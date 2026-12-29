@@ -4,6 +4,7 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var Q = new URLSearchParams(location.search);
   var SLUG = (Q.get('f') || 'chinggis').replace(/[^a-z0-9_-]/gi, '') || 'chinggis';
+  var BO = SLUG === 'byambasuren-oyunnaran';
   var KEY = 'urgiin-mod:' + SLUG;
   var REDUCED = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
   var fam = null, base = null, editing = false;
@@ -407,10 +408,16 @@
     if (bgEl) { bgEl.hidden = !bg; bgEl.innerHTML = bg ? genderBadge(p) + ' ' + genderLabel(bg) : ''; bgEl.className = 'bio-gender g-' + (bg || 'u'); }
     var head = $('#bioModal .bio-head'); if (head) head.className = 'bio-head g-' + (bg || 'u');
     $('#bioText').textContent = p.bio || 'Намтар оруулаагүй байна.';
-    var r = [], par = p.parent ? byId(p.parent) : null;
+    var r = [], par = p.parent ? byId(p.parent) : null, kidOwner = p.id, spLab = 'Эхнэр / нөхөр';
+    if (BO) {
+      var twin = fam.people.filter(function (q) { return q.id !== p.id && q.name === p.name && !!q.isCrossRef !== !!p.isCrossRef; })[0];
+      if (twin && !par && twin.parent) par = byId(twin.parent);
+      if (twin && p.isCrossRef) kidOwner = (!twin.parent && twin.spouse) ? twin.spouse : twin.id;
+      if (!genderOf(p)) spLab = 'Хань';
+    }
     if (par) r.push(['Эцэг / эх', [par]]);
-    var sp = spouses(p.id); if (sp.length) r.push(['Эхнэр / нөхөр', sp]);
-    var ks = fam.people.filter(function (k) { return k.parent === p.id && !k.spouse; }); if (ks.length) r.push(['Хүүхдүүд', ks]);
+    var sp = spouses(p.id); if (sp.length) r.push([spLab, sp]);
+    var ks = fam.people.filter(function (k) { return k.parent === kidOwner && !k.spouse; }); if (ks.length) r.push(['Хүүхдүүд', ks]);
     $('#bioRels').innerHTML = r.map(function (x) { return '<p><span>' + x[0] + ':</span> ' + x[1].map(function (q) { return '<button type="button" class="link" data-go="' + esc(q.id) + '">' + genderBadge(q) + esc(q.name) + '</button>'; }).join(', ') + '</p>'; }).join('');
     $('#bioAddParent').hidden = !!p.parent || !!p.spouse;
     openM('#bioModal');
@@ -439,8 +446,8 @@
       b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
   }
-  var seg = $('#fGenderSeg');
-  if (seg) seg.addEventListener('click', function (e) {
+  var gSeg = $('#fGenderSeg');
+  if (gSeg) gSeg.addEventListener('click', function (e) {
     var b = e.target.closest('.g-opt'); if (!b) return;
     setGenderUI(b.getAttribute('data-g') || '');
     formGenderTouched = true;
@@ -494,6 +501,7 @@
     var linkSame = before && ((before.spouse && rel === 'spouse' && link === before.spouse) || (!before.spouse && rel === 'child' && link === before.parent));
     if (!$('#fLink').closest('label').hidden && link && !linkSame) {
       var L = byId(link);
+      if (BO && isNew && L && L.isCrossRef && (rel === 'child' || rel === 'spouse')) { var realP = fam.people.filter(function (q) { return !q.isCrossRef && q.name === L.name; })[0]; if (realP) { L = realP; link = realP.id; } }
       if (L && (rel === 'child' || rel === 'spouse') && !L.parent && L.spouse && byId(L.spouse)) { link = L.spouse; L = byId(link); }
       delete p.parent; delete p.spouse;
       if (rel === 'child') p.parent = link;
@@ -565,7 +573,7 @@
   }
   function openBackup() {
     var added = fam.people.filter(function (p) { return p.umAdded; }).length, photos = fam.people.filter(function (p) { return p.photo; }).length;
-    $('#bkStats').textContent = 'Нийт ' + fam.people.length + ' хүн · Таны нэмсэн ' + added + ' хүн · Зурагтай ' + photos + ' хүн';
+    $('#bkStats').textContent = 'Нийт ' + (BO ? fam.people.filter(function (p) { return !p.isCrossRef; }).length : fam.people.length) + ' хүн · Таны нэмсэн ' + added + ' хүн · Зурагтай ' + photos + ' хүн';
     var pr = $('#bkPresync');
     if (pr) { pr.hidden = true; window.UMStore.loadBackup(SLUG).then(function (b) { pr.hidden = !(b && b.data); }, function () {}); }
     openM('#backupModal');

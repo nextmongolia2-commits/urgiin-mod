@@ -80,6 +80,7 @@ html, body {
 .heart { color: #F08DA5; font-style: normal; font-size: 18px; }
 .dm { color: #6EB5F7; font-size: 16px; flex-shrink: 0; }
 .df { color: #F08DA5; font-size: 16px; flex-shrink: 0; }
+.du { color: #D8B668; font-size: 14px; flex-shrink: 0; }
 .couple.hask { padding-right: 46px; }
 .kbadge {
   position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
@@ -277,6 +278,7 @@ body.um-wide-cards.narrow .couple.root-c { gap: 8px; }
   'use strict';
   var Q = new URLSearchParams(location.search);
   var SLUG = (Q.get('f') || 'chinggis').replace(/[^a-z0-9_-]/gi, '') || 'chinggis';
+  var BO = SLUG === 'byambasuren-oyunnaran';
   if (SLUG === 'sharaid-ariunbold') document.body.classList.add('um-wide-cards');
   document.getElementById('backBtn').href = './?f=' + encodeURIComponent(SLUG) + '&open=1';
   if (SLUG === 'demo-tom' || SLUG === 'gurvan-zagal') { var _si = document.getElementById('searchInp'); if (_si) _si.placeholder = 'Нэр, оноор хайх… (ж.нь: Дамдин)'; }
@@ -353,6 +355,8 @@ body.um-wide-cards.narrow .couple.root-c { gap: 8px; }
   }
 
   // ===== LEFT -> RIGHT BRACKET LAYOUT (generations = columns, people flow top -> bottom) =====
+
+  function shownKids(id, recorded) { var p = byId[id]; return (BO && p && p.hideChildCount) ? null : recorded; }
   var NARROW = window.innerWidth < 700;
     var WIDE = SLUG === 'sharaid-ariunbold';
     var CARD_W = NARROW ? (WIDE ? 250 : 196) : (WIDE ? 440 : 350), COL_PITCH = NARROW ? (WIDE ? 300 : 236) : (WIDE ? 580 : 490), COL_X0 = NARROW ? 16 : 50, ROW_PITCH = 108, PAD_T = 170, CARD_H1 = WIDE ? 104 : 80, CARD_H2 = WIDE ? 176 : 150, ROOT_H = WIDE ? 140 : 124;
@@ -447,14 +451,14 @@ body.um-wide-cards.narrow .couple.root-c { gap: 8px; }
       var h = '<div class="couple' + (isRoot ? ' root-c' : '') + (isCust ? ' cust' : '') + (n.kids.length && !isRoot ? ' hask' : '') + '" data-cid="' + esc(p.id) + '" style="left:' + n.x + 'px;top:' + n.y.toFixed(1) + 'px;width:' + n.w + 'px;height:' + n.h + 'px;">';
       if (isRoot && !sideIds[p.id]) h += '<span class="rtag">' + (p.isHub ? 'ХОЁР САЛАА' : '1-Р ҮЕ · ҮНДСЭН ӨВӨГ') + '</span>';
       if (p.photo) h += '<img class="c-photo" src="' + esc(p.photo) + '" alt="" loading="lazy">';
-      h += '<div class="c-body"><div class="c-line"><span class="' + (fem ? 'df' : 'dm') + '">' + (fem ? '●' : '■') + '</span><span class="c-nm">' + (isCust ? '★ ' : '') + esc(shortName(p.name)) + '</span>' + (p.years ? '<span class="c-yr">· ' + esc(p.years) + '</span>' : '') + '</div>';
+      h += '<div class="c-body"><div class="c-line"><span class="' + (fem ? 'df' : (BO && p.gender !== 'm') ? 'du' : 'dm') + '">' + (fem ? '●' : (BO && p.gender !== 'm') ? '◆' : '■') + '</span><span class="c-nm">' + (isCust ? '★ ' : '') + esc(shortName(p.name)) + '</span>' + (p.years ? '<span class="c-yr">· ' + esc(p.years) + '</span>' : '') + '</div>';
       if (sps) h += '<div class="c-line c-sp"><span class="heart">♥</span>' + (spPhoto ? '<img class="c-photo sp" src="' + esc(spPhoto) + '" alt="" loading="lazy">' : '') + '<span>' + esc(sps) + '</span>' + (syr ? '<span class="c-yr">· ' + esc(syr) + '</span>' : '') + '</div>';
       h += '</div>';
-      if (n.kids.length) h += '<span class="kbadge">' + n.kids.length + '</span>';
+      if (n.kids.length && shownKids(p.id, n.kids.length) != null) h += '<span class="kbadge">' + n.kids.length + '</span>';
       h += '</div>';
       nodesHtml.push(h);
     });
-    sideLabels.forEach(function (sr) {
+    (BO && fam.mapSideLabel && sideLabels.length ? [{ label: fam.mapSideLabel }] : sideLabels).forEach(function (sr) {
       var t = sideTop[1];
       if (t == null) return;
       nodesHtml.push('<div class="um-map-side-label" style="position:absolute;left:' + COL_X0 + 'px;top:' + (t - 80).toFixed(1) + 'px;padding:8px 26px;border-radius:999px;border:1.5px solid #D8B668;color:#F6E2A6;font-weight:700;letter-spacing:2px;background:rgba(12,26,49,.85);white-space:nowrap">' + esc(sr.label || '') + '</div>');
@@ -507,7 +511,7 @@ body.um-wide-cards.narrow .couple.root-c { gap: 8px; }
     var meta = [];
     if (sps && p.id === b.id) meta.push('♥ Хань: ' + sps);
     if (p.id !== b.id) meta.push('♥ Хань: ' + shortName(b.name));
-    meta.push(kCnt ? (kCnt + ' хүүхэдтэй') : 'Үр хүүхэд бүртгэгдээгүй');
+    if (shownKids(b.id, kCnt) != null) meta.push(kCnt ? (kCnt + ' хүүхэдтэй') : 'Үр хүүхэд бүртгэгдээгүй');
     document.getElementById('infoMeta').textContent = meta.join('  ·  ');
     document.getElementById('infoPill').classList.add('on');
 

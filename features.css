@@ -828,3 +828,8 @@ body.um-small-family .um-tree-vp { height: auto; min-height: 420px; max-height: 
   body.um-small-grid .um-ft > li > ul .um-pnode .um-av { width: 64px; height: 64px; }
   body.um-small-grid .um-ft > li.closed > ul { display: none; }
 }
+
+/* byambasuren-oyunnaran */
+.um-main-label-wrap { margin-top: 0; padding-top: 0; border-top: 0; margin-bottom: 18px; }
+.um-side-nav { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; padding: 8px 10px; border-bottom: 1px solid rgba(216,182,104,.25); }
+.um-side-nav button { padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(216,182,104,.6); background: rgba(12,26,49,.8); color: #F6E2A6; font: 600 12.5px/1.2 inherit; cursor: pointer; }
